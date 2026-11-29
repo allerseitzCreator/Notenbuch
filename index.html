@@ -937,7 +937,7 @@
     {id:uid(), name: 'Mündlich', w:1, typ:'note'}];
   const KAT_VORSCHLAEGE = [['Klassenarbeiten','punkte'],['Klausuren','punkte'],['Tests','punkte'],['Mündlich','note'],
     ['Praktische Note','note'],['Hausaufgaben','note'],['Referate / Präsentationen','note'],['Projekt','note'],['Heftführung','note']];
-  const APP_VERSION = '38';
+  const APP_VERSION = '39';
   /* ---------- Sport: Wertungstabellen (Zeit / Weite / Höhe → Note) ---------- */
   const SP_STUF = ['1','1-','1-2','2+','2','2-','2-3','3+','3','3-','3-4','4+','4','4-','4-5','5+','5','5-','5-6','6+'];
   const spBase = n => String(n).replace(/\s+\d+([.,]\d+)?\s*(kg|g)$/i, '').replace(/^\d+\s*m\s+(Hürden)$/i, '$1').trim();      // „Kugel 4 kg“ → „Kugel“, „110 m Hürden“ → „Hürden“
@@ -2265,12 +2265,13 @@
         return '<div><span class="hint" style="margin:0">' + (g === 'm' ? 'Jungen' : 'Mädchen') + ':</span> ' + T.map(t => '<button type="button" class="spchip" data-sp="' + esc(g + '|' + kl + '|' + t.name) + '">' + esc(t.name) + '</button>').join('') + '</div>'; }).join('') + '</div>').join('')
       : '<p class="hint">Noch keine Wertungstabellen. Importiere eine CSV- oder Excel-Datei im Aufbau<br><code>Geschlecht; Klasse; Disziplin; Einheit; 1; 1-; 1-2; 2+; 2; … ; 5-6; 6+</code><br>Kursstufe: Klasse „KS“ und Punkte als Spalten <code>15; 14,5; 14; … ; 1</code>. Zeiten auch als „1:29,1“.<br>Einheit: <b>s</b> = Zeit (weniger ist besser), <b>m</b> = Meter (Weite, Höhe oder Laufstrecke – mehr ist besser).</p>';
     openDialog('Sport-Wertungstabellen',
-      (kls.length ? '<p class="hint" style="margin-top:0">' + DB.sport.length + ' Tabellen. Antippen zeigt die Grenzwerte. Beim Import werden gleichnamige Tabellen (gleiches Geschlecht, Klasse, Disziplin) ersetzt.</p>' : '') +
+      (kls.length ? '<p class="hint" style="margin-top:0">' + DB.sport.length + ' Tabellen. Antippen zeigt die Grenzwerte.<br><b>Importieren &amp; ersetzen:</b> Alle bisherigen Tabellen der Klassenstufen, die in der Datei vorkommen, werden durch die Datei ersetzt. <b>Ergänzen:</b> Nur gleichnamige Tabellen werden überschrieben, alle anderen bleiben.</p>' : '') +
       list + '<div id="spDetail"></div>',
-      [{label:'Importieren …', onClick:() => { spImport(); return false; }},
+      [{label:'Importieren & ersetzen …', cls:'primary', onClick:() => { spImport(true); return false; }},
+       {label:'Ergänzen …', onClick:() => { spImport(false); return false; }},
        {label:'Als CSV exportieren', onClick:() => { if (!DB.sport.length) return false; download('Sport-Wertungstabellen.csv', spCsv(), 'text/csv;charset=utf-8'); return false; }},
        {label:'Alle löschen', cls:'danger', onClick:() => { if (!DB.sport.length || !confirm('Alle ' + DB.sport.length + ' Wertungstabellen löschen? Bereits eingetragene Sportnoten können dann nicht mehr berechnet werden.')) return false; DB.sport = []; saveDB(); renderBuch(); setTimeout(openSport, 0); }},
-       {label:'Schließen', cls:'primary'}], true);
+       {label:'Schließen'}], true);
     dlg.querySelector('.dlgbody').addEventListener('click', e => {
       const b = e.target.closest('[data-sp]'); if (!b) return;
       const [g, kl, name] = b.dataset.sp.split('|'), t = spFind(kl, g, name); if (!t) return;
@@ -2279,7 +2280,17 @@
         spPrevHtml(t) + '</div></div>';
     });
   }
-  function spImport(){
+  // nach dem Ersetzen: Spalten/Kategorien, deren Tabelle es nicht mehr gibt, auf die gleichartige neue Tabelle umstellen (z. B. Ballwurf 80 g → Ballwurf 200 g)
+  function spRelink(){
+    let n = 0;
+    const fix = sp => { if (!sp) return; ['m', 'w'].forEach(g => {
+      if (!sp[g] || spFind(sp.kl, g, sp[g])) return;
+      const t = DB.sport.find(t => +t.kl === +sp.kl && t.g === g && spBase(t.name) === spBase(sp[g]));
+      if (t){ sp[g] = t.name; n++; } }); };
+    DB.klassen.forEach(k => { k.leistungen.forEach(l => { if (l.modus === 'sport') fix(l.sport); }); k.kats.forEach(c => fix(c.sport)); });
+    return n;
+  }
+  function spImport(replace){
     const inp = document.createElement('input');
     inp.type = 'file'; inp.accept = '.csv,.txt,.tsv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
     inp.onchange = async () => {
@@ -2291,10 +2302,18 @@
         let out = [], skipped = [], err = null;
         sheets.forEach(sh => { try { const r = spImportRows(sh.rows); out = out.concat(r.out); skipped = skipped.concat(r.skipped); } catch (e2){ err = e2; } });
         if (!out.length) throw err || new Error('Keine Tabellen gefunden.');
-        let neu = 0, ersetzt = 0;
+        let neu = 0, ersetzt = 0, entfernt = 0;
+        if (replace){
+          const kls = new Set(out.map(t => +t.kl)), vorher = DB.sport.length;
+          DB.sport = DB.sport.filter(t => !kls.has(+t.kl)); entfernt = vorher - DB.sport.length;
+        }
         out.forEach(t => { const i = DB.sport.findIndex(x => x.g === t.g && +x.kl === +t.kl && x.name === t.name); if (i >= 0){ DB.sport[i] = t; ersetzt++; } else { DB.sport.push(t); neu++; } });
+        const um = spRelink();
         saveDB(); renderBuch(); dlg.close();
-        alert(out.length + ' Wertungstabellen importiert (' + neu + ' neu, ' + ersetzt + ' ersetzt).' + (skipped.length ? '\nÜbersprungen (unvollständig): Zeile ' + skipped.join(', ') : ''));
+        alert(out.length + ' Wertungstabellen importiert' + (replace ? ' – ' + entfernt + ' bisherige Tabellen dieser Klassenstufen ersetzt.' : ' (' + neu + ' neu, ' + ersetzt + ' ersetzt).') +
+          (um ? '\n' + um + ' Zuordnung(en) in Spalten/Kategorien auf die neue Tabelle umgestellt.' : '') +
+          '\nEingetragene Leistungen bleiben erhalten; die Noten werden mit den neuen Werten berechnet.' +
+          (skipped.length ? '\nÜbersprungen (unvollständig): Zeile ' + skipped.join(', ') : ''));
         setTimeout(openSport, 0);
       } catch (e){ alert('Die Wertungstabellen konnten nicht gelesen werden.\n' + (e && e.message ? e.message : '')); }
     };
