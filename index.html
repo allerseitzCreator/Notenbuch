@@ -932,13 +932,17 @@
     {id:uid(), name: 'Mündlich', w:1, typ:'note'}];
   const KAT_VORSCHLAEGE = [['Klassenarbeiten','punkte'],['Klausuren','punkte'],['Tests','punkte'],['Mündlich','note'],
     ['Praktische Note','note'],['Hausaufgaben','note'],['Referate / Präsentationen','note'],['Projekt','note'],['Heftführung','note']];
-  const APP_VERSION = '36';
+  const APP_VERSION = '37';
   /* ---------- Sport: Wertungstabellen (Zeit / Weite / Höhe → Note) ---------- */
   const SP_STUF = ['1','1-','1-2','2+','2','2-','2-3','3+','3','3-','3-4','4+','4','4-','4-5','5+','5','5-','5-6','6+'];
   const spBase = n => String(n).replace(/\s+\d+([.,]\d+)?\s*(kg|g)$/i, '').replace(/^\d+\s*m\s+(Hürden)$/i, '$1').trim();      // „Kugel 4 kg“ → „Kugel“, „110 m Hürden“ → „Hürden“
   // Stufen einer Tabelle: Mittelstufe 1 … 6+ (Viertelnoten) oder Kursstufe in Punkten (t.st, z. B. 15 … 1)
   const spLevels = t => t.st ? t.st.map(v => ({lab:num(v), v})) : SP_STUF.map((lab, i) => ({lab, v:1 + i * 0.25}));
   const spWorst = t => t.st ? {lab:'0', v:0} : {lab:'6', v:6};
+  // Sportart einer Disziplin bzw. einer Sammelkategorie
+  const spArt = name => /brust|rücken|ruecken|delphin|delfin|freistil|lagen|kraul|schmetterling|schwimm/i.test(name) ? 'schwimmen' : 'la';
+  const spKatArt = name => /schwimm/i.test(name) ? 'schwimmen' : /leicht|athlet/i.test(name) ? 'la' : null;
+  const ART_NAME = {schwimmen:'Schwimmen', la:'Leichtathletik'};
   const klLbl = kl => +kl === 0 ? 'Kursstufe' : 'Klasse ' + kl;
   const klShort = kl => +kl === 0 ? 'KS' : 'Kl. ' + kl;
   const spKls = k => [...new Set((DB.sport || []).filter(t => (k.stufe === 'kurs') === (+t.kl === 0)).map(t => +t.kl))].sort((a, b) => a - b);
@@ -1847,7 +1851,7 @@
       if (cTyp() !== 'sport'){ box.innerHTML = ''; return; }
       const kls = spKls(k);
       if (!kls.length){ box.innerHTML = '<div class="keybox">Es sind noch keine Sport-Wertungstabellen ' + (k.stufe === 'kurs' ? 'für die Kursstufe ' : 'für die Klassen 5–10 ') + 'hinterlegt. Importiere sie zuerst unter <b>Vorlagen … › Sport-Wertungstabellen</b>.</div>'; return; }
-      if (!spCfg || !spManual){ spCfg = spGuess(k, dq('#cName').value, spCfg && spCfg.kl); if (!spCfg.m && !spCfg.w && /leicht|athlet|sport|schwimm|turn|spiel|wettkampf|bundesjugend/i.test(dq('#cName').value)) spCfg.multi = true; }
+      if (!spCfg || !spManual){ spCfg = spGuess(k, dq('#cName').value, spCfg && spCfg.kl); if (/^\s*(schwimmen|leichtathletik)\s*$/i.test(dq('#cName').value) || (!spCfg.m && !spCfg.w && /leicht|athlet|sport|schwimm|turn|spiel|wettkampf|bundesjugend/i.test(dq('#cName').value))){ spCfg.multi = true; spCfg.m = spCfg.w = ''; } }
       const T = spTabs(spCfg.kl), bases = [...new Set(T.map(t => spBase(t.name)))];
       const cur = spCfg.multi ? '*' : spBase(spCfg.m || spCfg.w || '');
       const opts = (g, b) => T.filter(t => t.g === g && spBase(t.name) === b).map(t => t.name);
@@ -1856,7 +1860,7 @@
       box.innerHTML = '<div class="keybox" style="margin-bottom:12px"><div class="grid3" style="grid-template-columns:110px 1fr"><div class="field"><label>Jahrgang</label>' + klSel('csKl', kls, spCfg.kl) + '</div>' +
         '<div class="field"><label>Wertungstabelle (Disziplin)</label>' + sel('csDis', bases, cur, '– bitte wählen –').replace('</select>', '<option value="*"' + (cur === '*' ? ' selected' : '') + '>verschiedene Disziplinen – bei jedem „+“ wählen</option></select>') + '</div></div>' +
         (cur && cur !== '*' ? '<div class="grid2"><div class="field"><label>Jungen</label>' + sel('csM', opts('m', cur), spCfg.m, '– keine Tabelle –') + '</div><div class="field"><label>Mädchen</label>' + sel('csW', opts('w', cur), spCfg.w, '– keine Tabelle –') + '</div></div>' : '') +
-        '<div class="hint" style="margin:0">' + (cur === '*' ? 'Für Sammelkategorien wie „Leichtathletik“: Beim „+“ wählst du jedes Mal die Disziplin (z. B. Hochsprung, Weitsprung, 50 m). ' : cur ? 'Die Disziplin wurde ' + (spManual ? 'gewählt' : 'aus dem Namen erkannt') + '. ' : 'Tipp: Den Namen wie die Disziplin schreiben (z. B. „50m“, „Weitsprung“, „Kugel“, „12 min“) – dann wird die Tabelle automatisch gewählt. ') +
+        '<div class="hint" style="margin:0">' + (cur === '*' ? (spKatArt(dq('#cName').value) ? 'Beim „+“ wählst du jedes Mal eine ' + ART_NAME[spKatArt(dq('#cName').value)] + '-Disziplin. ' : 'Für Sammelkategorien wie „Leichtathletik“ oder „Schwimmen“: Beim „+“ wählst du jedes Mal die Disziplin. ') : cur ? 'Die Disziplin wurde ' + (spManual ? 'gewählt' : 'aus dem Namen erkannt') + '. ' : 'Tipp: Den Namen wie die Disziplin schreiben (z. B. „50m“, „Weitsprung“, „Kugel“, „12 min“) – dann wird die Tabelle automatisch gewählt. ') +
         (isNew ? 'Nach dem Anlegen kannst du sofort die Leistungen eintragen.' : '') + '</div>' +
         (miss ? '<div class="hint" style="color:#b45309;margin-bottom:0">Bei ' + miss + ' Schüler·innen fehlt noch m/w – das kannst du danach mit einem Klick auf „m/w?“ festlegen.</div>' : '') + '</div>';
       dq('#csKl').onchange = e => { const b = spBase(spCfg.m || spCfg.w || ''); spCfg = spGuess(k, b || dq('#cName').value, +e.target.value); renderCSport(); };
@@ -1890,6 +1894,7 @@
         if (!DB.sport.length){ alert('Bitte zuerst die Sport-Wertungstabellen importieren (Vorlagen … › Sport-Wertungstabellen).'); return false; }
         if (!spCfg || !(spCfg.m || spCfg.w || spCfg.multi)){ alert('Für „' + d.name + '“ wurde keine passende Wertungstabelle gefunden. Bitte die Disziplin auswählen.'); return false; }
         d.sport = copy(spCfg);
+        if (d.sport.multi){ const a = spKatArt(d.name); if (a) d.sport.art = a; else delete d.sport.art; }
       } else delete d.sport;
       const others = k.kats.filter(x => x.id !== d.id);
       if (d.w <= 0 && !others.some(x => +x.w > 0)){ alert('Mindestens eine Kategorie braucht ein Gewicht größer als 0.'); return false; }
@@ -2350,7 +2355,7 @@
       modus: presetAufg ? 'aufgaben' : presetWerte ? 'gesamt' : (presetKey ? 'gesamt' : 'gesamt'),
       typ:'punkte', key: presetKey || copy(S[k.stufe]), werte: presetWerte ? copy(presetWerte) : {}};
     if (isNew && isSportKat(startKat)){ d.modus = 'sport'; d.typ = 'sport'; const cs = startKat.sport || spGuess(k, startKat.name);
-      d.sport = cs.multi ? {kl:cs.kl, m:'', w:''} : copy(cs); if (!cs.multi) d.name = startKat.name; }
+      d.sport = cs.multi ? {kl:cs.kl, m:'', w:'', art: cs.art || spKatArt(startKat.name) || undefined} : copy(cs); if (!cs.multi) d.name = startKat.name; }
     d.modus = modusOf(d);
     if (!d.key) d.key = copy(S[k.stufe]);
     if (presetAufg){ d.aufgaben = copy(presetAufg.tasks); d.ap = copy(presetAufg.ap || {}); }
@@ -2414,7 +2419,9 @@
       if (!kls.length){ box.innerHTML = '<div class="keybox">Es sind noch keine passenden Sport-Wertungstabellen hinterlegt. Importiere sie unter <b>Vorlagen … › Sport-Wertungstabellen</b>.</div>'; return; }
       const sp = d.sport || (d.sport = {kl: kls.includes(spKlasseGuess(k)) ? spKlasseGuess(k) : kls[0], m:'', w:''});
       if (!kls.includes(+sp.kl)) sp.kl = kls[0];
-      const T = spTabs(sp.kl), bases = [...new Set(T.map(t => spBase(t.name)))];
+      const T = spTabs(sp.kl), allBases = [...new Set(T.map(t => spBase(t.name)))];
+      const artBases = sp.art ? allBases.filter(b => spArt(b) === sp.art) : allBases;
+      const bases = artBases.length ? artBases : allBases;
       if (!bases.includes(spBaseSel)) spBaseSel = bases[0];
       const opts = g => T.filter(t => t.g === g && spBase(t.name) === spBaseSel).map(t => t.name);
       ['m', 'w'].forEach(g => { const o = opts(g); if (!o.includes(sp[g])) sp[g] = o[0] || ''; });
@@ -2425,7 +2432,8 @@
           spPrevHtml(t) + '</div></div>'; };
       const miss = k.schueler.filter(x => x.geschlecht !== 'm' && x.geschlecht !== 'w').length;
       box.innerHTML = '<div class="keybox"><div class="grid3" style="grid-template-columns:110px 1fr 1fr"><div class="field"><label>Jahrgang</label>' + klSel('spKl', kls, sp.kl) + '</div>' +
-        '<div class="field" style="grid-column:span 2"><label>Disziplin</label>' + sel('spDis', bases, spBaseSel) + '</div></div>' +
+        '<div class="field" style="grid-column:span 2"><label>Disziplin' + (sp.art ? ' (' + ART_NAME[sp.art] + ')' : '') + '</label>' + sel('spDis', bases, spBaseSel) + '</div></div>' +
+        (sp.art && !artBases.length ? '<div class="hint" style="color:#b45309">Für ' + klLbl(sp.kl) + ' sind keine ' + ART_NAME[sp.art] + '-Tabellen hinterlegt – es werden alle Disziplinen angezeigt.</div>' : '') +
         '<div class="grid2"><div class="field"><label>Tabelle Jungen</label>' + sel('spM', opts('m'), sp.m, true) + '</div><div class="field"><label>Tabelle Mädchen</label>' + sel('spW', opts('w'), sp.w, true) + '</div></div>' +
         prev('m') + prev('w') +
         (miss ? '<div class="hint" style="color:#b45309">Bei ' + miss + ' Schüler·innen ist noch nicht festgelegt, ob die Tabelle für Jungen oder Mädchen gilt. <button type="button" class="btn" id="spGes" style="margin-left:6px">Speichern &amp; m/w festlegen …</button></div>' : '') +
