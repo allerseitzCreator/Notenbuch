@@ -1202,7 +1202,7 @@
     {id:uid(), name: 'Mündlich', w:1, typ:'note'}];
   const KAT_VORSCHLAEGE = [['Klassenarbeiten','punkte'],['Klausuren','punkte'],['Tests','punkte'],['Mündlich','note'],
     ['Praktische Note','note'],['Hausaufgaben','note'],['Referate / Präsentationen','note'],['Projekt','note'],['Heftführung','note']];
-  const APP_VERSION = '42';
+  const APP_VERSION = '43';
   /* ---------- Sport: Wertungstabellen (Zeit / Weite / Höhe → Note) ---------- */
   const SP_STUF = ['1','1-','1-2','2+','2','2-','2-3','3+','3','3-','3-4','4+','4','4-','4-5','5+','5','5-','5-6','6+'];
   const spBase = n => String(n).replace(/\s+\d+([.,]\d+)?\s*(kg|g)$/i, '').replace(/^\d+\s*m\s+(Hürden)$/i, '$1').trim();      // „Kugel 4 kg“ → „Kugel“, „110 m Hürden“ → „Hürden“
@@ -1509,6 +1509,7 @@
       st.bar.remove(); st.wrap.classList.remove('katdragging'); st.th.classList.remove('katdragsrc');
       if (!e || e.type === 'pointercancel' || st.idx == null) return;
       const kats = st.k.kats, from = kats.findIndex(c => c.id === st.cid); if (from < 0) return;
+      kats.forEach(c => { if (!c.farbe) c.farbe = katFarbe(kats, c); });   // Farben vor dem Umsortieren festhalten
       let to = st.idx; if (to > from) to--;
       if (to === from) return;
       const [c] = kats.splice(from, 1); kats.splice(to, 0, c);
@@ -1555,7 +1556,10 @@
   }
   function renderBuch(){
     try { repairSport29(); } catch (e) {}
-    { const k0 = aktKlasse && aktKlasse(); if (k0) k0.kats.forEach(c => { if (isSportKat(c) && !c.sport) c.sport = spGuess(k0, c.name); }); }
+    { const k0 = aktKlasse && aktKlasse(); if (k0){ let fest = false;
+        k0.kats.forEach(c => { if (isSportKat(c) && !c.sport) c.sport = spGuess(k0, c.name); });
+        k0.kats.forEach(c => { if (!c.farbe){ c.farbe = katFarbe(k0.kats, c); fest = true; } });   // automatische Farbe festschreiben – wandert beim Verschieben mit
+        if (fest) saveDB(); } }
     $('klassenListe').innerHTML = DB.klassen.length
       ? DB.klassen.map(k => '<li data-kid="' + k.id + '" class="' + (k.id === DB.aktiv ? 'active' : '') + '"><span class="kn">' + esc(k.name) + (k.fach && !k.name.toLowerCase().includes(k.fach.toLowerCase()) ? '<small class="kf">' + esc(k.fach) + '</small>' : '') + '</span>' + badge(k.stufe) +
           '<span class="liact"><button type="button" data-kset="' + k.id + '" title="Einstellungen"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><button type="button" class="del" data-kdel2="' + k.id + '" title="Klasse löschen"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M10 11v6M14 11v6"/></svg></button></span></li>').join('')
