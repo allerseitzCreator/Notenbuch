@@ -203,6 +203,11 @@
   table.gb th.cat .catzu{border:1px solid var(--line);background:#fff;border-radius:5px;width:20px;height:20px;line-height:16px;padding:0;margin-right:6px;font-size:11px;color:var(--muted);cursor:pointer;vertical-align:1px}
   table.gb th.cat .catzu:hover{color:var(--accent);border-color:var(--accent)}
   table.gb th.cat .czn{display:inline-block;margin-left:5px;font-size:10px;font-weight:700;background:var(--kb, var(--accent));color:#fff;border-radius:999px;padding:0 6px;line-height:15px;letter-spacing:0}
+  table.gb td.name .gbtn{display:inline-block;width:22px;height:22px;margin-right:7px;border-radius:50%;border:1.5px solid;font:700 12px/18px system-ui,-apple-system,sans-serif;padding:0;cursor:pointer;vertical-align:1px;text-align:center}
+  table.gb td.name .gbtn.g-m{color:#2f5bd3;border-color:#2f5bd3;background:#eaf0fd}
+  table.gb td.name .gbtn.g-w{color:#c2417a;border-color:#c2417a;background:#fbe9f1}
+  table.gb td.name .gbtn.g-x{color:#b45309;border-color:#f5a524;background:#fff4e5;animation:gpulse 1.6s ease-in-out 3}
+  @keyframes gpulse{50%{box-shadow:0 0 0 4px rgba(245,165,36,.35)}}
   .hintrow{color:var(--muted);text-align:left!important;padding:14px!important}
   .emptystate{text-align:center;padding:50px 20px;color:var(--muted)}
   .emptystate h2{color:var(--ink)}
@@ -932,7 +937,7 @@
     {id:uid(), name: 'Mündlich', w:1, typ:'note'}];
   const KAT_VORSCHLAEGE = [['Klassenarbeiten','punkte'],['Klausuren','punkte'],['Tests','punkte'],['Mündlich','note'],
     ['Praktische Note','note'],['Hausaufgaben','note'],['Referate / Präsentationen','note'],['Projekt','note'],['Heftführung','note']];
-  const APP_VERSION = '37';
+  const APP_VERSION = '38';
   /* ---------- Sport: Wertungstabellen (Zeit / Weite / Höhe → Note) ---------- */
   const SP_STUF = ['1','1-','1-2','2+','2','2-','2-3','3+','3','3-','3-4','4+','4','4-','4-5','5+','5','5-','5-6','6+'];
   const spBase = n => String(n).replace(/\s+\d+([.,]\d+)?\s*(kg|g)$/i, '').replace(/^\d+\s*m\s+(Hürden)$/i, '$1').trim();      // „Kugel 4 kg“ → „Kugel“, „110 m Hürden“ → „Hürden“
@@ -1245,6 +1250,7 @@
       return;
     }
     normalize(k);
+    const hasSport = k.kats.some(c => isSportKat(c)) || k.leistungen.some(l => l.modus === 'sport') || /sport/i.test(k.fach || '');
     const cols = sortedCols(k);
     const byKat = c => cols.filter(l => l.kat === c.id);
     const G = {}; k.kats.forEach(c => { if (isNoteKat(c)) G[c.id] = groupsOf(k, c); });
@@ -1259,6 +1265,7 @@
       '<div class="toolbar"><button class="btn primary" data-act="leistung" type="button">+ Arbeit / Test</button>' +
       '<button class="btn" data-act="kategorie" type="button">+ Kategorie</button>' +
       '<button class="btn" data-act="schueler" type="button">+ Schüler·innen</button>' +
+      (hasSport ? '<button class="btn" data-act="geschlecht" type="button" title="Für alle Schüler·innen festlegen, ob die Wertungstabelle für Jungen oder Mädchen gilt">♂/♀ Jungen / Mädchen</button>' : '') +
       '<button class="btn" data-act="sort" type="button">A–Z sortieren</button>' +
       '<button class="btn" data-act="klasse" type="button">Einstellungen</button>' +
       '<button class="btn" data-act="csv" type="button">CSV</button>' +
@@ -1342,7 +1349,7 @@
     });
     h += '</tr></thead><tbody>';
     k.schueler.forEach((s, r) => {
-      h += '<tr' + (soloS && s.id !== soloS ? ' class="shid"' : '') + '><td class="nr" data-solo="' + s.id + '" title="' + (soloS ? 'Wieder alle anzeigen' : 'Nur ' + esc(s.name) + ' anzeigen') + '">' + (r + 1) + '</td><td class="name" data-sid="' + s.id + '" title="' + (s.notiz ? esc('Notizen: ' + s.notiz.slice(0, 300)) : 'Notizen, umbenennen, löschen') + '">' + esc(s.name) + (s.notiz ? ' <span class="nicon">📝</span>' : '') + '</td>';
+      h += '<tr' + (soloS && s.id !== soloS ? ' class="shid"' : '') + '><td class="nr" data-solo="' + s.id + '" title="' + (soloS ? 'Wieder alle anzeigen' : 'Nur ' + esc(s.name) + ' anzeigen') + '">' + (r + 1) + '</td><td class="name" data-sid="' + s.id + '" title="' + (s.notiz ? esc('Notizen: ' + s.notiz.slice(0, 300)) : 'Notizen, umbenennen, löschen') + '">' + (hasSport ? '<button type="button" class="gbtn noprint g-' + (s.geschlecht === 'm' || s.geschlecht === 'w' ? s.geschlecht : 'x') + '" data-gtog="' + s.id + '" title="Für die Sport-Wertungstabelle: antippen wechselt Junge → Mädchen">' + (s.geschlecht === 'm' ? 'm' : s.geschlecht === 'w' ? 'w' : '?') + '</button>' : '') + esc(s.name) + (s.notiz ? ' <span class="nicon">📝</span>' : '') + '</td>';
       k.kats.forEach(c => { const h0 = h.length;
         if (isNoteKat(c)){
           if (!G[c.id].length) h += '<td class="catstart"></td>';
@@ -3207,6 +3214,7 @@
       }
       else if (a === 'kategorie') openKategorie(k, null);
       else if (a === 'schueler') openAddSchueler(k);
+      else if (a === 'geschlecht') openGeschlecht(k);
       else if (a === 'klasse') openKlasse(k);
       else if (a === 'sort'){ k.schueler.sort((x, y) => x.name.localeCompare(y.name, 'de')); saveDB(); renderBuch(); }
       else if (a === 'csv') exportCsv(k);
@@ -3215,6 +3223,9 @@
     }
     const aw = e.target.closest('[data-ausw]');
     if (aw && k){ const l = k.leistungen.find(x => x.id === aw.dataset.ausw); if (l) return openAuswertung(k, l); }
+    const gt = e.target.closest('[data-gtog]');
+    if (gt && k){ e.stopPropagation(); const s = k.schueler.find(x => x.id === gt.dataset.gtog); if (!s) return;
+      s.geschlecht = s.geschlecht === 'm' ? 'w' : 'm'; saveDB(); renderBuch(); return; }
     const zt = e.target.closest('[data-zutoggle]');
     if (zt && k){ zuToggle(zt.dataset.zutoggle); renderBuch(); return; }
     const add = e.target.closest('[data-addkat]');
