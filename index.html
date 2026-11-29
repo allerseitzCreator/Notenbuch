@@ -208,6 +208,40 @@
   table.gb td.name .gbtn.g-w{color:#c2417a;border-color:#c2417a;background:#fbe9f1}
   table.gb td.name .gbtn.g-x{color:#b45309;border-color:#f5a524;background:#fff4e5;animation:gpulse 1.6s ease-in-out 3}
   @keyframes gpulse{50%{box-shadow:0 0 0 4px rgba(245,165,36,.35)}}
+  /* Anleitung */
+  .hlbtn{border:1px solid var(--line);background:var(--card);color:var(--accent);font:inherit;font-weight:600;padding:8px 14px;border-radius:10px;cursor:pointer;white-space:nowrap}
+  .hlbtn:hover{border-color:var(--accent);background:var(--accent-soft)}
+  .hilfe{position:fixed;inset:0;z-index:90;background:rgba(20,28,45,.38);display:flex;align-items:stretch;justify-content:center;padding:18px}
+  .hilfe[hidden]{display:none}
+  .hl-card{background:var(--card);border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.3);width:min(920px,100%);display:flex;flex-direction:column;overflow:hidden}
+  .hl-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line);background:#fafbfd}
+  .hl-title{font-weight:700;font-size:18px;color:var(--accent);margin-right:4px}
+  .hl-head input[type=search]{flex:1;min-width:140px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit}
+  .hl-x{border:0;background:transparent;font-size:20px;line-height:1;cursor:pointer;color:var(--muted);padding:4px 6px}
+  .hl-x:hover{color:var(--ink)}
+  .hl-body{overflow:auto;padding:14px 22px 26px;-webkit-overflow-scrolling:touch}
+  .hl-intro{color:var(--muted);margin:4px 0 14px}
+  .hl-body details{border:1px solid var(--line);border-radius:10px;margin:8px 0;background:#fff}
+  .hl-body summary{cursor:pointer;padding:11px 14px;font-weight:600;list-style:none;position:relative;padding-left:34px}
+  .hl-body summary::-webkit-details-marker{display:none}
+  .hl-body summary::before{content:"▸";position:absolute;left:14px;color:var(--accent);transition:transform .15s}
+  .hl-body details[open] summary::before{transform:rotate(90deg)}
+  .hl-body details[open] summary{border-bottom:1px solid var(--line);background:#f7f9fd;border-radius:10px 10px 0 0}
+  .hl-body details > ul,.hl-body details > ol{margin:10px 16px 12px 34px;padding:0;line-height:1.55}
+  .hl-body li{margin:4px 0}
+  .hl-body code{background:#f1f3f7;border-radius:4px;padding:1px 5px;font-size:12.5px}
+  .hl-body mark{background:#fff2a8;padding:0}
+  .hl-none{color:var(--muted);padding:12px 2px}
+  @media (max-width:700px){.hilfe{padding:0}.hl-card{border-radius:0}.hlbtn{padding:8px 10px}}
+  @media print{
+    body.hl-print > *:not(#hilfe){display:none!important}
+    body.hl-print #hilfe{position:static;background:none;padding:0;display:block}
+    body.hl-print .hl-card{box-shadow:none;width:auto}
+    body.hl-print .hl-head .tabs,body.hl-print .hl-head input,body.hl-print .hl-head button{display:none}
+    body.hl-print .hl-body{overflow:visible}
+    body.hl-print section[hidden]{display:block!important}
+    body.hl-print section + section{break-before:page}
+  }
   .hintrow{color:var(--muted);text-align:left!important;padding:14px!important}
   .emptystate{text-align:center;padding:50px 20px;color:var(--muted)}
   .emptystate h2{color:var(--ink)}
@@ -471,6 +505,7 @@
     <button data-view="sitz">Sitzplan</button>
     <button data-view="rechner">Notenschlüssel-Rechner</button>
   </nav>
+  <button type="button" class="hlbtn" id="hilfeBtn" title="Anleitung zur Bedienung">? Anleitung</button>
   </div>
 </header>
 
@@ -664,6 +699,217 @@
 </div>
 <div id="smPicker" hidden></div>
 
+<div id="hilfe" class="hilfe" hidden role="dialog" aria-label="Anleitung">
+  <div class="hl-card">
+    <div class="hl-head">
+      <div class="hl-title">Anleitung</div>
+      <div class="tabs hl-tabs"><button type="button" data-hl="allg" class="active">Notenbuch allgemein</button><button type="button" data-hl="sport">Sport</button></div>
+      <input type="search" id="hlSuche" placeholder="Suchen …" autocomplete="off">
+      <button type="button" class="btn" id="hlAuf" title="Alle Abschnitte auf- bzw. zuklappen">Alle aufklappen</button>
+      <button type="button" class="btn" id="hlDruck">Drucken</button>
+      <button type="button" class="hl-x" id="hlZu" title="Schließen (Esc)">✕</button>
+    </div>
+    <div class="hl-body">
+
+<section data-hl="allg">
+<p class="hl-intro">Das Notenbuch läuft vollständig auf deinem Gerät. Alle Daten bleiben auf Mac bzw. iPad (verschlüsselt, wenn ein Passwort gesetzt ist). Die Abschnitte lassen sich einzeln auf- und zuklappen; oben kannst du nach Stichworten suchen.</p>
+
+<details><summary>1. Erste Schritte &amp; App-Installation</summary>
+<ul>
+<li><b>Mac:</b> Seite in Safari öffnen › Ablage › <i>Zum Dock hinzufügen</i>. Die App liegt dann im Dock und unter ~/Programme.</li>
+<li><b>iPad:</b> Seite in Safari öffnen › Teilen › <i>Zum Home-Bildschirm</i>.</li>
+<li>Die App funktioniert auch offline. Unten links in der Seitenleiste steht die <b>Versionsnummer</b>. Gibt es eine neue Version, erscheint unten der Hinweis <i>Jetzt aktualisieren</i>.</li>
+<li><b>Wichtig:</b> Niemals die „Websitedaten“ der App löschen – darin liegen deine Noten. Vorher immer eine Sicherung speichern.</li>
+</ul></details>
+
+<details><summary>2. Klassen &amp; Kurse anlegen</summary>
+<ul>
+<li><b>+ Klasse / Kurs</b>: Name (z. B. 7a), <b>Fach</b> (mit Vorschlägen) und Stufe wählen: <b>Mittelstufe</b> (Noten 1–6) oder <b>Kursstufe</b> (0–15 Punkte).</li>
+<li><b>Kategorien</b> (z. B. Klassenarbeiten, Mündlich, Tests) mit <b>Gewichtung als Verhältnis</b>, z. B. 2 : 1 oder 4 : 5. Die Prozentwerte werden angezeigt.</li>
+<li><b>Mit den Schnitten weiterrechnen:</b> exakt, nach der 1. Nachkommastelle abbrechen oder auf 1 bzw. 2 Nachkommastellen runden.</li>
+<li><b>Zeugnisnoten:</b> Halbjahresgrenze, Rundung für 1. HJ und Endnote (Viertel, halbe, ganze Noten) und die Regel bei genau ,5 (mathematisch oder zugunsten).</li>
+<li><b>Vorlagen</b> speichern Kategorien, Gewichtung, Fach und Rundung – z. B. „Englisch Unterstufe“. Beim Anlegen einer Klasse <i>Vorlage laden</i>, umbenennen, speichern; die Vorlage bleibt erhalten.</li>
+<li>Einstellungen später: Zahnrad ⚙︎ neben der Klasse oder Knopf <i>Einstellungen</i>. Löschen: Papierkorb neben der Klasse.</li>
+</ul></details>
+
+<details><summary>3. Klassenlisten importieren</summary>
+<ul>
+<li><b>Klasse importieren …</b> liest CSV- und Excel-Dateien (.xlsx). Numbers- oder alte .xls-Dateien vorher als CSV/Excel exportieren.</li>
+<li>Die Spalten (Nachname, Vorname, Klasse, optional <b>Geschlecht m/w</b>) werden erkannt und lassen sich zuordnen. Ziel: neue Klasse oder vorhandene Klasse ergänzen. Beim Ergänzen werden fehlende m/w-Angaben bei vorhandenen Namen nachgetragen.</li>
+</ul></details>
+
+<details><summary>4. Schüler·innen</summary>
+<ul>
+<li><b>+ Schüler·innen</b>: Namen eintippen oder einfügen (ein Name pro Zeile). <b>A–Z sortieren</b> ordnet alphabetisch.</li>
+<li><b>Name antippen</b>: umbenennen, Geschlecht festlegen, <b>Notizen</b> (mit Datumsknopf) eintragen, Person löschen. Ein 📝 zeigt vorhandene Notizen.</li>
+<li><b>Nummer vor dem Namen antippen</b>: <b>Einzelansicht</b> – nur die Noten dieser Person (z. B. für Elterngespräche), mit Vorherige/Nächste. Erneut antippen = alle.</li>
+<li><b>Namensspalte verschieben:</b> Griff ⇆ in der Überschrift „Name“ ziehen (stufenlos) oder antippen (springt neben die Endnoten bzw. zurück).</li>
+</ul></details>
+
+<details><summary>5. Kategorien</summary>
+<ul>
+<li><b>+ Kategorie</b> mit drei Arten: <b>Punkte + Notenschlüssel</b> (Arbeiten, Tests), <b>Noten direkt</b> (Smileys, z. B. mündlich) und <b>Sport</b> (siehe Teil „Sport“).</li>
+<li><b>Farbe</b>: Jede Kategorie bekommt eine Farbe, damit sie sich in der Tabelle abhebt (Kategorie-Überschrift antippen).</li>
+<li><b>Schlechteste Leistung streichen</b>: Pro Person zählt die schlechteste Note der Kategorie nicht (ab 2 Noten). Das Feld bleibt sichtbar, ist aber durchgestrichen.</li>
+<li><b>Einklappen ▾ / Ausklappen ▸</b>: Knopf links in der Kategorie-Überschrift. Eingeklappt bleibt nur der Schnitt sichtbar – so passen alle Schnitte nebeneinander.</li>
+</ul></details>
+
+<details><summary>6. Klassenarbeiten &amp; Tests eintragen</summary>
+<ul>
+<li><b>+ Arbeit / Test</b> (oder „+“ an der Kategorie). Drei Eingabearten:
+<ol><li><b>Note direkt</b> eintippen (z. B. 2-, 2,5),</li>
+<li><b>Gesamtpunkte</b> – die Note kommt aus dem Notenschlüssel,</li>
+<li><b>Punkte je Aufgabe</b> – ein Eingabefenster mit allen Schüler·innen; Summe und Note werden berechnet. Ein Klick auf das Feld einer Person setzt den Cursor direkt in deren Aufgabe 1.</li></ol></li>
+<li>Den <b>Notenschlüssel</b> stellst du im Dialog der Arbeit ein (Sockel, Bestnote, linear oder nicht linear).</li>
+<li>Die Note steht groß im Feld, die Punkte klein darunter; das ganze Feld trägt die Notenfarbe (dunkelgrün = 1 … rot = 6; halbe Noten wie die bessere, z. B. 2,5 wie 2).</li>
+<li><b>Nicht mitgeschrieben:</b> „-“, „x“, „f“ oder „a“ (Attest) eintragen – zählt nicht zum Schnitt.</li>
+<li>Spaltenüberschrift antippen = Arbeit bearbeiten, Gewicht ändern oder löschen. <b>Enter</b> bzw. Pfeiltasten springen zur nächsten Person.</li>
+</ul></details>
+
+<details><summary>7. Mündliche Noten (Smileys)</summary>
+<ul>
+<li>„+“ an der Kategorie „Mündlich“ › eine <b>Nummer</b> wählen (mündliche Note 1, 2, …).</li>
+<li>Unter der Nummer mit „+“ einen <b>Termin</b> anlegen (Datum = heute, änderbar). Beim Antippen eines Feldes erscheint für <b>alle</b> Schüler·innen die Smiley-Auswahl: 1 dunkelgrün (lachend) bis 6 rot (weinend). Ein Feld enthält immer nur den zuletzt gewählten Smiley.</li>
+<li>Je Nummer wird ein Schnitt gebildet, daraus der Schnitt der Kategorie.</li>
+</ul></details>
+
+<details><summary>8. Auswertung einer Arbeit</summary>
+<ul>
+<li>Knopf <b>Auswertung</b> unter der Spaltenüberschrift: Schnitt, Notenbild, Gesamtpunkteverteilung, <b>angewandter Notenschlüssel</b> und – bei Aufgabenpunkten – die Auswertung je Aufgabe (Zahlen oder Balken).</li>
+<li><b>PDF herunterladen</b>, <b>Drucken</b> oder <b>CSV</b> – wahlweise <b>mit</b> oder <b>ohne Einzelergebnisse</b> (ohne = keine Namen, z. B. zum Zeigen in der Klasse).</li>
+</ul></details>
+
+<details><summary>9. Schnitte, 1. Halbjahr &amp; Endnote</summary>
+<ul>
+<li><b>Ø je Kategorie</b> → gewichtet <b>Ø Gesamt</b>.</li>
+<li><b>1. HJ</b>: alle Einträge vor der Halbjahresgrenze, standardmäßig auf Viertelnoten gerundet (z. B. 2-). <b>Endnote</b>: ganzes Schuljahr, standardmäßig ganze Noten.</li>
+<li>Beide lassen sich <b>von Hand überschreiben</b> (unter die Note tippen); das Feld zeigt dann ✎. Feld leeren = wieder berechnet.</li>
+<li>Ab <b>4,5</b> sind 1. HJ und Endnote <b>rot</b> (Kursstufe: unter 05 Punkten).</li>
+<li>Die Zeile <b>Klassenschnitt</b> zeigt die Durchschnitte der Klasse.</li>
+</ul></details>
+
+<details><summary>10. Sitzplan</summary>
+<ul>
+<li>Reiter <b>Sitzplan</b> › Klasse wählen. Namen per Ziehen anordnen; die <b>Tafel</b> ist unten.</li>
+<li>Über dem Namen: Symbol antippen › <b>Foto aufnehmen</b> (Kamera am iPad) oder <b>vorhandenes Bild</b> wählen. Fotos bleiben auf dem Gerät (verschlüsselt, wenn ein Passwort gesetzt ist).</li>
+<li>Namen antippen (ohne Ziehen) öffnet Notizen und Einstellungen der Person.</li>
+</ul></details>
+
+<details><summary>11. Notenschlüssel-Rechner</summary>
+<ul>
+<li>Mittelstufe (ganze, halbe oder Viertelnoten) oder Kursstufe (0–15 Punkte).</li>
+<li>Gesamtpunktzahl, <b>Sockel</b> (ab wann es eine bessere Note als 6 bzw. 0 gibt), Bestnote sowie linearer oder nicht linearer Verlauf (geknickt, Kurve, frei, Abitur-Vorgabe).</li>
+<li><b>Schnellrechner</b> für einzelne Punktzahlen und <b>Aufgaben-Modus</b> mit Auswertung je Aufgabe.</li>
+</ul></details>
+
+<details><summary>12. Ansicht &amp; Drucken</summary>
+<ul>
+<li><b>Drucken</b> druckt die aktuelle Tabelle (in der Einzelansicht nur diese Person). <b>CSV</b> exportiert die Klasse mit allen Schnitten, 1. HJ und Endnote.</li>
+<li>Kategorien einklappen, Namensspalte verschieben und Einzelansicht helfen bei großen Tabellen.</li>
+</ul></details>
+
+<details><summary>13. Passwort, Touch ID &amp; Sperre</summary>
+<ul>
+<li>Unter <b>Passwortschutz</b> (Seitenleiste) ein Passwort setzen: Die Daten werden verschlüsselt (AES). <b>Touch ID / Face ID</b> kann zusätzlich eingerichtet werden.</li>
+<li>Die <b>automatische Sperre</b> (Zeit wählbar) und der Knopf <b>🔒 Sperren</b> oben schützen die Noten, z. B. vor dem Beamer.</li>
+<li>Passwort vergessen = Daten nicht mehr lesbar. Deshalb regelmäßig sichern.</li>
+</ul></details>
+
+<details><summary>14. Sichern &amp; Abgleich Mac ↔ iPad</summary>
+<ul>
+<li><b>Sicherung speichern …</b> erzeugt eine (verschlüsselte) Datei. Ablage z. B. in einem iCloud-Drive-Ordner; ein Hinweis erinnert an fällige Sicherungen. <b>Sicherung laden …</b> stellt sie wieder her bzw. überträgt sie auf ein anderes Gerät.</li>
+<li><b>Synchronisierung (NAS):</b> automatischer Abgleich über eine Synology (WebDAV). Bei Konflikten fragt die App nach.</li>
+<li>Dateien aus der Dock-App landen im Ordner „Downloads“ des Mac.</li>
+</ul></details>
+</section>
+
+<section data-hl="sport" hidden>
+<p class="hl-intro">Für das Fach Sport rechnet das Notenbuch Zeiten, Weiten und Höhen automatisch über <b>Wertungstabellen</b> in Noten um – getrennt nach <b>Jungen und Mädchen</b>. Klasse 5–10 in Viertelnoten (1 … 6), Kursstufe in Punkten (15 … 0).</p>
+
+<details><summary>1. Wertungstabellen einlesen</summary>
+<ul>
+<li><b>Vorlagen … › Sport-Wertungstabellen …</b></li>
+<li><b>Importieren &amp; ersetzen …</b>: ersetzt alle bisherigen Tabellen der Klassenstufen, die in der Datei vorkommen (für neue Fassungen). <b>Ergänzen …</b>: fügt hinzu bzw. überschreibt nur gleichnamige Tabellen.</li>
+<li>Die Tabellen gehören zu deinen Daten – sie werden gesichert und mit dem iPad abgeglichen.</li>
+<li>Eine Tabelle antippen zeigt ihre Grenzwerte. <b>Als CSV exportieren</b> liefert alle Tabellen zum Bearbeiten in Excel oder Numbers.</li>
+<li>Bereits eingetragene Leistungen bleiben beim Ersetzen erhalten; die Noten werden neu berechnet. Spalten mit einer nicht mehr vorhandenen Tabelle werden auf die gleichartige neue umgestellt.</li>
+</ul></details>
+
+<details><summary>2. Aufbau einer Tabellen-Datei (CSV/Excel)</summary>
+<ul>
+<li>Klasse 5–10: <code>Geschlecht; Klasse; Disziplin; Einheit; 1; 1-; 1-2; 2+; 2; … ; 5-6; 6+</code></li>
+<li>Kursstufe: Klasse <code>KS</code> und Punkte als Spalten <code>15; 14,5; 14; … ; 1</code>. Leere Felder (z. B. halbe Punkte beim Hochsprung) werden übersprungen.</li>
+<li><b>Geschlecht</b> m/w · <b>Einheit</b> <code>s</code> = Zeit (weniger ist besser), <code>m</code> = Meter (Weite, Höhe, Laufstrecke – mehr ist besser).</li>
+<li>Zeiten als Sekunden (13,4) oder Minuten:Sekunden (1:29,1 bzw. 15:28,00). Geräte stehen im Namen, z. B. „Kugel 4 kg“, „Ballwurf 80 g“.</li>
+</ul></details>
+
+<details><summary>3. Jungen / Mädchen festlegen</summary>
+<ul>
+<li>In Sport-Klassen steht vor jedem Namen ein Knopf: <b>m</b> (blau), <b>w</b> (rosa), <b>?</b> (orange = noch offen). <b>Antippen</b> wechselt; die Noten werden sofort neu berechnet.</li>
+<li>Für die ganze Klasse: Knopf <b>♂/♀ Jungen / Mädchen</b> in der Leiste. Alternativ beim Klassen-Import eine Spalte „Geschlecht“ mitlesen.</li>
+<li>Erscheint im Notenfeld <b>„m/w?“</b>, fehlt die Angabe – antippen und festlegen.</li>
+</ul></details>
+
+<details><summary>4. Sport-Kategorie anlegen</summary>
+<ul>
+<li><b>+ Kategorie</b> › Name eingeben › Art <b>Sport</b>.</li>
+<li><b>Eine Disziplin:</b> Den Namen wie die Disziplin schreiben – z. B. „50m“, „Weit“, „Hoch“, „Kugel“, „12 min“. Die passende Tabelle wird automatisch gewählt; der <b>Jahrgang</b> kommt aus dem Klassennamen (7a → Klasse 7, Kursstufen-Kurs → KS).</li>
+<li><b>Sammelkategorie:</b> „Leichtathletik“ oder „Schwimmen“ → <i>verschiedene Disziplinen</i>. Beim „+“ wählst du jedes Mal die Disziplin; bei „Schwimmen“ erscheinen nur Schwimm-, bei „Leichtathletik“ nur Leichtathletik-Disziplinen.</li>
+<li>Jungen und Mädchen haben eigene Tabellen (z. B. Kugel 4 kg / 3 kg, Hürden 110 m / 100 m); sie werden automatisch gepaart und lassen sich ändern.</li>
+<li>Nach dem Anlegen steht die erste Spalte bereit – der Cursor ist schon im ersten Feld.</li>
+</ul></details>
+
+<details><summary>5. Leistungen eintragen</summary>
+<ul>
+<li>Direkt in die Tabelle tippen:
+<ul><li>Sprints und Schwimmzeiten in <b>Sekunden</b>: 13,4</li>
+<li>Längere Zeiten als <b>Minuten:Sekunden</b>: 1:32,5 · 15:30</li>
+<li>Weiten und Höhen in <b>Metern</b>: 4,35 · 1,42</li>
+<li>Ausdauerläufe (12/20/30 min) als <b>Strecke in Metern</b>: 2550</li></ul></li>
+<li>Die <b>Note</b> erscheint sofort groß in der Notenfarbe, die Leistung klein darunter. Schlechter als die letzte Stufe = <b>6</b> (Kursstufe: <b>0 Punkte</b>).</li>
+<li>Nicht teilgenommen: „-“, „x“ oder „a“ (Attest) – zählt nicht.</li>
+<li>Beim Darüberfahren zeigt das Feld „Leistung … → Note …“.</li>
+</ul></details>
+
+<details><summary>6. Weitere Termine, Disziplin ändern</summary>
+<ul>
+<li><b>„+“ an der Kategorie</b> legt einen weiteren Termin bzw. – bei Sammelkategorien – eine weitere Disziplin an.</li>
+<li><b>Spaltenüberschrift antippen</b>: Name, Datum, Gewicht, Jahrgang, Disziplin und die Tabellen für Jungen/Mädchen ändern. Unter der Überschrift steht z. B. „Kl. 9 · Zeit (s)“ oder „KS · Meter“.</li>
+<li><b>Kategorie-Überschrift antippen</b>: Kategorie-Einstellungen (Farbe, Gewichtung, schlechteste streichen). Diese Einstellungen ändern die Disziplinen der Spalten nicht.</li>
+</ul></details>
+
+<details><summary>7. Schlechteste Disziplin streichen</summary>
+<ul>
+<li>In der Kategorie (z. B. Leichtathletik) den Haken <b>Schlechteste Leistung streichen</b> setzen – auch nachträglich.</li>
+<li>Pro Person fällt die eigene schlechteste Note aus dem Schnitt (ab 2 Noten). Alle Noten bleiben wie eingetragen sichtbar; die gestrichene ist durchgestrichen. Im Kopf der Ø-Spalte steht „ohne schlechteste“.</li>
+</ul></details>
+
+<details><summary>8. Kursstufe (Abitur-Wertungstabellen)</summary>
+<ul>
+<li>Einen Kurs mit Stufe <b>Kursstufe</b> anlegen, Fach „Sport“. Er erhält automatisch die Tabellen mit Klasse „KS“.</li>
+<li>Noten in <b>Punkten</b> (15 … 1, halbe Punkte wie 12,5); darunter 0 Punkte. Beim Hochsprung gibt es nur ganze Punkte.</li>
+<li>Schwimmen: 50 m Brust / Rücken-Delphin / Freistil, 100 m Lagen, 200 m Brust / Freistil / Rücken-Delphin, 800 m Freistil. Leichtathletik: 100 m, 200 m, Hürden, Weit, Hoch, Kugel, Diskus, Speer, 3000 m.</li>
+</ul></details>
+
+<details><summary>9. Sportnote im Zeugnis</summary>
+<ul>
+<li>Sport-Kategorien zählen wie alle anderen: Gewichtung in den Klasseneinstellungen (z. B. Leichtathletik : Schwimmen : Spiele = 1 : 1 : 1), daraus Ø Gesamt, 1. HJ und Endnote.</li>
+<li>Weitere Teilnoten (z. B. Spielfähigkeit, Turnen) als Kategorie „Noten direkt“ oder „Punkte“ anlegen.</li>
+</ul></details>
+
+<details><summary>10. Wenn etwas nicht stimmt</summary>
+<ul>
+<li><b>„m/w?“</b> im Feld → Geschlecht festlegen (Knopf vor dem Namen).</li>
+<li><b>„Tabelle?“</b> im Feld → Spaltenüberschrift antippen und die Tabelle für Jungen bzw. Mädchen wählen.</li>
+<li><b>Unerwartete Noten</b> → Spaltenüberschrift prüfen: Jahrgang und Disziplin richtig? Einheit beachten (Sekunden vs. Meter, Strecke beim Ausdauerlauf).</li>
+<li><b>Keine passende Disziplin</b> → Für diesen Jahrgang ist keine Tabelle hinterlegt (z. B. 50 m nur in Klasse 5/6). Tabellen unter Vorlagen › Sport-Wertungstabellen prüfen oder ergänzen.</li>
+<li><b>Neue Tabellen-Fassung</b> → „Importieren &amp; ersetzen“.</li>
+</ul></details>
+</section>
+
+    </div>
+  </div>
+</div>
 <script>
 (() => {
   /* ============================================================
@@ -937,7 +1183,7 @@
     {id:uid(), name: 'Mündlich', w:1, typ:'note'}];
   const KAT_VORSCHLAEGE = [['Klassenarbeiten','punkte'],['Klausuren','punkte'],['Tests','punkte'],['Mündlich','note'],
     ['Praktische Note','note'],['Hausaufgaben','note'],['Referate / Präsentationen','note'],['Projekt','note'],['Heftführung','note']];
-  const APP_VERSION = '39';
+  const APP_VERSION = '40';
   /* ---------- Sport: Wertungstabellen (Zeit / Weite / Höhe → Note) ---------- */
   const SP_STUF = ['1','1-','1-2','2+','2','2-','2-3','3+','3','3-','3-4','4+','4','4-','4-5','5+','5','5-','5-6','6+'];
   const spBase = n => String(n).replace(/\s+\d+([.,]\d+)?\s*(kg|g)$/i, '').replace(/^\d+\s*m\s+(Hürden)$/i, '$1').trim();      // „Kugel 4 kg“ → „Kugel“, „110 m Hürden“ → „Hürden“
@@ -3834,6 +4080,39 @@
     if (v !== 'sitz'){ sitzFull = false; document.body.classList.remove('noscroll'); }
     if (v === 'buch') renderBuch(); else if (v === 'sitz') renderSitz(); else renderRechner();
   }
+  /* ---------- Anleitung ---------- */
+  (function(){
+    const box = $('hilfe'); if (!box) return;
+    const secs = () => [...box.querySelectorAll('section[data-hl]')];
+    let teil = 'allg';
+    const zeige = t => { teil = t; secs().forEach(x => x.hidden = x.dataset.hl !== t); box.querySelectorAll('.hl-tabs button').forEach(b => b.classList.toggle('active', b.dataset.hl === t)); box.querySelector('.hl-body').scrollTop = 0; suche(); };
+    const clearMarks = root => root.querySelectorAll('mark').forEach(m => m.replaceWith(document.createTextNode(m.textContent)));
+    function suche(){
+      const q = $('hlSuche').value.trim().toLowerCase(), sec = box.querySelector('section[data-hl="' + teil + '"]');
+      clearMarks(box); box.querySelectorAll('.hl-none').forEach(x => x.remove());
+      let treffer = 0;
+      sec.querySelectorAll('details').forEach(d => {
+        d.normalize();
+        if (!q){ d.hidden = false; return; }
+        const hit = d.textContent.toLowerCase().includes(q); d.hidden = !hit; d.open = hit; if (!hit) return; treffer++;
+        const w = document.createTreeWalker(d, NodeFilter.SHOW_TEXT), nodes = []; while (w.nextNode()) nodes.push(w.currentNode);
+        nodes.forEach(n => { const i = n.data.toLowerCase().indexOf(q); if (i < 0) return; const r = n.splitText(i); r.splitText(q.length); const m = document.createElement('mark'); m.textContent = r.data; r.replaceWith(m); });
+      });
+      if (q && !treffer){ const other = secs().find(x => x !== sec && x.textContent.toLowerCase().includes(q));
+        sec.insertAdjacentHTML('beforeend', '<p class="hl-none">Keine Treffer in diesem Teil.' + (other ? ' Im Teil „' + (other.dataset.hl === 'sport' ? 'Sport' : 'Notenbuch allgemein') + '“ gibt es Treffer.' : '') + '</p>'); }
+    }
+    const auf = () => { const sec = box.querySelector('section[data-hl="' + teil + '"]'), ds = [...sec.querySelectorAll('details:not([hidden])')], open = !ds.every(d => d.open); ds.forEach(d => d.open = open); $('hlAuf').textContent = open ? 'Alle zuklappen' : 'Alle aufklappen'; };
+    const oeffnen = () => { box.hidden = false; $('hlSuche').value = ''; zeige(DB.klassen.some(k => /sport/i.test(k.fach || '')) && DB.view !== 'rechner' && /sport/i.test((aktKlasse() || {}).fach || '') ? 'sport' : teil); };
+    const schliessen = () => { box.hidden = true; };
+    $('hilfeBtn').addEventListener('click', oeffnen);
+    $('hlZu').addEventListener('click', schliessen);
+    box.addEventListener('click', e => { if (e.target === box) schliessen(); const t = e.target.closest('.hl-tabs button'); if (t) zeige(t.dataset.hl); });
+    $('hlSuche').addEventListener('input', suche);
+    $('hlAuf').addEventListener('click', auf);
+    $('hlDruck').addEventListener('click', () => { box.querySelectorAll('details').forEach(d => { d.hidden = false; d.open = true; }); clearMarks(box); document.body.classList.add('hl-print'); window.print(); setTimeout(() => { document.body.classList.remove('hl-print'); zeige(teil); }, 300); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !box.hidden){ schliessen(); e.stopPropagation(); } }, true);
+  })();
+
   $('appTabs').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || b.dataset.view === DB.view) return;
     if (b.dataset.view === 'buch' && linkTarget()){
@@ -4404,5 +4683,7 @@
   if (LOCK) showLock(); else scheduleSync(1500);
 })();
 </script>
+
+
 </body>
 </html>
