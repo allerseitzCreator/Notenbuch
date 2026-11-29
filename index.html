@@ -735,7 +735,7 @@
 <li><b>Chrome:</b> Seite öffnen › Installationssymbol rechts in der Adressleiste anklicken – oder Menü <b>⋮</b> › <b>Streamen, speichern und teilen</b> › <b>Seite als App installieren</b> bzw. <b>Notenbuch installieren</b> › <b>Installieren</b>. Verwalten unter <code>chrome://apps</code>.</li>
 <li>Danach im Startmenü mit Rechtsklick › <b>An Taskleiste anheften</b>. Die App funktioniert auch offline; Updates kommen wie am Mac über den Hinweis <i>Jetzt aktualisieren</i>.</li>
 <li><b>Daten:</b> Sie liegen nur in dem Browser, mit dem die App installiert wurde (Edge und Chrome teilen keine Daten). Den Browser-Verlauf bzw. die Websitedaten dieser Seite daher nicht löschen.</li>
-<li><b>Daten vom Mac übernehmen:</b> am Mac <i>Sicherung speichern …</i>, die Datei z. B. über iCloud Drive, OneDrive oder einen USB-Stick auf den PC bringen und dort <i>Sicherung laden …</i>. Für den laufenden Abgleich aller Geräte eignet sich die <b>Synchronisierung über die NAS</b> – sie funktioniert in Edge und Chrome genauso.</li>
+<li><b>Daten vom Mac übernehmen:</b> am Mac <i>Sicherung speichern …</i>, die Datei z. B. über iCloud Drive, Dropbox, Google Drive, OneDrive oder einen USB-Stick auf den PC bringen und dort <i>Sicherung laden …</i>. Für den laufenden Abgleich aller Geräte eignet sich die <b>Synchronisierung über die NAS</b> – sie funktioniert in Edge und Chrome genauso.</li>
 <li><b>Downloads</b> (Sicherungen, PDF, CSV) landen im Ordner „Downloads“. Soll jedes Mal nach dem Speicherort gefragt werden: in den Browser-Einstellungen unter <i>Downloads</i> „Vor dem Herunterladen nach dem Speicherort fragen“ einschalten.</li>
 <li><b>Anmelden ohne Passwort:</b> Statt Touch ID kann – je nach Gerät – <b>Windows Hello</b> (Gesicht, Fingerabdruck, PIN) eingerichtet werden; sonst das Passwort verwenden.</li>
 <li>Kamera für Sitzplan-Fotos: Beim ersten Mal fragt der Browser nach der Erlaubnis; alternativ vorhandene Bilder laden.</li>
@@ -835,9 +835,11 @@
 <li>Passwort vergessen = Daten nicht mehr lesbar. Deshalb regelmäßig sichern.</li>
 </ul></details>
 
-<details><summary>15. Sichern &amp; Abgleich Mac ↔ iPad</summary>
+<details><summary>15. Sichern &amp; Abgleich zwischen Geräten (iCloud, Dropbox, Google Drive, OneDrive, NAS)</summary>
 <ul>
-<li><b>Sicherung speichern …</b> erzeugt eine (verschlüsselte) Datei. Ablage z. B. in einem iCloud-Drive-Ordner; ein Hinweis erinnert an fällige Sicherungen. <b>Sicherung laden …</b> stellt sie wieder her bzw. überträgt sie auf ein anderes Gerät.</li>
+<li><b>Synchronisierung …</b> (Seitenleiste) › <b>Cloud-Ordner – von Hand</b> › Clouddienst wählen: <b>iCloud Drive, Dropbox, Google Drive, OneDrive</b> oder ein anderer Dienst mit Ordner im Finder/Explorer bzw. in der Dateien-App. Unter „Einrichtung für …“ steht, welche App dafür einmalig installiert werden muss.</li>
+<li><b>Sicherung speichern …</b> erzeugt eine verschlüsselte Datei, die du im Cloud-Ordner ablegst (iPad: „In Dateien sichern“ › Dienst wählen). Der Clouddienst kann die Noten nicht lesen. Ein Hinweis erinnert an fällige Sicherungen.</li>
+<li><b>Sicherung laden …</b> auf dem anderen Gerät: die neueste Datei aus dem Cloud-Ordner wählen.</li>
 <li><b>Synchronisierung (NAS):</b> automatischer Abgleich über eine Synology (WebDAV). Bei Konflikten fragt die App nach.</li>
 <li>Dateien aus der Dock-App landen im Ordner „Downloads“ des Mac.</li>
 </ul></details>
@@ -1203,7 +1205,7 @@
     {id:uid(), name: 'Mündlich', w:1, typ:'note'}];
   const KAT_VORSCHLAEGE = [['Klassenarbeiten','punkte'],['Klausuren','punkte'],['Tests','punkte'],['Mündlich','note'],
     ['Praktische Note','note'],['Hausaufgaben','note'],['Referate / Präsentationen','note'],['Projekt','note'],['Heftführung','note']];
-  const APP_VERSION = '44';
+  const APP_VERSION = '45';
   /* ---------- Sport: Wertungstabellen (Zeit / Weite / Höhe → Note) ---------- */
   const SP_STUF = ['1','1-','1-2','2+','2','2-','2-3','3+','3','3-','3-4','4+','4','4-','4-5','5+','5','5-','5-6','6+'];
   const spBase = n => String(n).replace(/\s+\d+([.,]\d+)?\s*(kg|g)$/i, '').replace(/^\d+\s*m\s+(Hürden)$/i, '$1').trim();      // „Kugel 4 kg“ → „Kugel“, „110 m Hürden“ → „Hürden“
@@ -4414,7 +4416,7 @@
 
   /* ============================================================
      Datensicherung & Synchronisierung
-     Option 1: iCloud Drive (Sicherung von Hand, verschlüsselt, mit Erinnerung)
+     Option 1: Cloud-Ordner (iCloud Drive, Dropbox, Google Drive, OneDrive …) – Sicherung von Hand, verschlüsselt, mit Erinnerung
      Option 2: Synology-NAS (automatisch über WebDAV, verschlüsselt)
      ============================================================ */
   const SY_KEY = 'notenbuch-sync';
@@ -4486,11 +4488,31 @@
     if (data.fotos) fotoImport(data.fotos).then(() => { if (DB.view === 'sitz') renderSitz(); });
   }
 
-  /* ---------- Option 1: Sicherung speichern / laden (iCloud Drive) ---------- */
+  /* ---------- Option 1: Sicherung speichern / laden (Cloud-Ordner) ---------- */
+  // Jeder Clouddienst mit Ordner auf dem Gerät bzw. in der Dateien-App funktioniert – die App selbst lädt nichts hoch.
+  const CLOUDS = {
+    icloud:  {n:'iCloud Drive', ph:'z. B. iCloud Drive › Notenbuch',
+      mac:'iCloud Drive ist im Finder bereits vorhanden.', ipad:'iCloud Drive ist in der Dateien-App bereits vorhanden.', win:'App „iCloud für Windows“ (Microsoft Store) installieren – iCloud Drive erscheint im Explorer.'},
+    dropbox: {n:'Dropbox', ph:'z. B. Dropbox › Notenbuch',
+      mac:'Dropbox-App für Mac installieren – der Ordner „Dropbox“ erscheint im Finder.', ipad:'Dropbox-App installieren und in der Dateien-App unter „Orte“ (… › Bearbeiten) einschalten.', win:'Dropbox-App für Windows installieren – der Ordner „Dropbox“ erscheint im Explorer.'},
+    gdrive:  {n:'Google Drive', ph:'z. B. Google Drive › Meine Ablage › Notenbuch',
+      mac:'„Google Drive für Desktop“ installieren – Google Drive erscheint im Finder.', ipad:'Google-Drive-App installieren und in der Dateien-App unter „Orte“ (… › Bearbeiten) einschalten.', win:'„Google Drive für Desktop“ installieren – Google Drive erscheint als Laufwerk im Explorer.'},
+    onedrive:{n:'OneDrive', ph:'z. B. OneDrive › Notenbuch',
+      mac:'OneDrive-App für Mac installieren – OneDrive erscheint im Finder.', ipad:'OneDrive-App installieren und in der Dateien-App unter „Orte“ (… › Bearbeiten) einschalten.', win:'OneDrive ist in Windows bereits enthalten (Ordner „OneDrive“ im Explorer).'},
+    andere:  {n:'anderer Clouddienst', ph:'z. B. Nextcloud › Notenbuch',
+      mac:'Die App des Dienstes (z. B. Nextcloud, pCloud, MagentaCLOUD, HiDrive) installieren, sodass ein Ordner im Finder erscheint.', ipad:'Die App des Dienstes installieren und in der Dateien-App unter „Orte“ einschalten.', win:'Die App des Dienstes installieren, sodass ein Ordner im Explorer erscheint.'}
+  };
+  const cloudKey = () => CLOUDS[SY.cloud] ? SY.cloud : 'icloud';
+  const cloudName = () => CLOUDS[cloudKey()].n;
+  const cloudHelp = (key, canShare) => { const c = CLOUDS[key] || CLOUDS.icloud;
+    return '<li><b>Einmalig:</b> Mac: ' + c.mac + ' · iPad: ' + c.ipad + ' · Windows: ' + c.win + '</li>' +
+      '<li><b>iPad / iPhone:</b> ' + (canShare ? '„Teilen / In Dateien sichern“ → <i>In Dateien sichern</i> → <i>' + c.n + ' › Notenbuch</i>.' : '„Herunterladen“ – die Datei liegt dann in der Dateien-App unter <i>Downloads</i>; von dort nach <i>' + c.n + '</i> verschieben.') + '</li>' +
+      '<li><b>Mac:</b> „Teilen“ → <i>In Dateien sichern</i> bzw. „Herunterladen“ und die Datei in den Ordner <i>' + c.n + ' › Notenbuch</i> ziehen. Tipp: In Safari unter <i>Einstellungen › Allgemein › Speicherort für Downloads</i> direkt diesen Ordner wählen (gilt nicht für die Dock-App).</li>' +
+      '<li><b>Windows (Edge/Chrome):</b> In den Browser-Einstellungen unter <i>Downloads</i> „vor dem Herunterladen nach dem Speicherort fragen“ einschalten und den Ordner <i>' + c.n + ' › Notenbuch</i> wählen.</li>' +
+      '<li><b>Anderes Gerät:</b> „Sicherung laden …“ und die neueste Datei aus ' + c.n + ' wählen.</li>'; };
   // Ablageordner: Safari erlaubt keine Ordnerwahl durch die App – der Ordner wird als Merkhilfe angezeigt
-  const FOLDER_PH = 'z. B. iCloud Drive › Notenbuch › 2026-27';
   const folderBox = (id, txt) => '<div class="folderbox"><span class="ficon">📁</span><div style="flex:1"><div class="flabel">' + txt + '</div>' +
-    '<input type="text" id="' + id + '" value="' + esc(SY.folder || '') + '" placeholder="' + FOLDER_PH + '"></div></div>';
+    '<input type="text" id="' + id + '" value="' + esc(SY.folder || '') + '" placeholder="' + CLOUDS[cloudKey()].ph + '"></div></div>';
   const bindFolder = id => { const el = dq('#' + id); if (el) el.addEventListener('input', () => { SY.folder = el.value.trim(); saveSY(); renderSyncStatus(); }); };
   const backupName = () => { const d = new Date(), p = n => String(n).padStart(2, '0');
     return 'Notenbuch-Sicherung_' + d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + '_' + p(d.getHours()) + '-' + p(d.getMinutes()) + '.json'; };
@@ -4508,10 +4530,7 @@
       '<div id="bPwBox" style="margin:8px 0 0 22px"><div class="grid2"><div class="field"><label>Passwort für die Sicherung</label><input type="password" id="bPw" autocomplete="new-password"></div>' +
       '<div class="field"><label>Passwort wiederholen</label><input type="password" id="bPw2" autocomplete="new-password"></div></div>' +
       '<div class="hint">Am besten dasselbe Passwort wie für den Passwortschutz. Ohne Passwort lässt sich die Sicherung nicht laden.</div></div>' +
-      '<details class="help"><summary>So kommt die Sicherung in iCloud Drive</summary><ul>' +
-      '<li><b>iPad / iPhone:</b> ' + (canShare ? '„Teilen / In Dateien sichern“ → <i>In Dateien sichern</i> → <i>iCloud Drive › Notenbuch</i>.' : '„Herunterladen“ – die Datei liegt dann in der Dateien-App unter <i>Downloads</i>.') + '</li>' +
-      '<li><b>Mac:</b> „Teilen“ → <i>In Dateien sichern</i> bzw. „Herunterladen“. Tipp: In Safari unter <i>Einstellungen › Allgemein › Speicherort für Downloads</i> einen Ordner in iCloud Drive wählen.</li>' +
-      '<li><b>Anderes Gerät:</b> „Sicherung laden …“ und die neueste Datei aus iCloud Drive wählen.</li></ul></details><div id="bReady"></div>';
+      '<details class="help"><summary>So kommt die Sicherung in ' + cloudName() + '</summary><ul>' + cloudHelp(cloudKey(), canShare) + '</ul></details><div id="bReady"></div>';
     openDialog('Sicherung speichern', html, [{label:'Schließen'}, {label:'Sicherung erstellen', cls:'primary', onClick:() => { make(); return false; }}]);
     dq('#bEnc').addEventListener('change', e => { dq('#bPwBox').style.display = e.target.checked ? '' : 'none'; });
     bindFolder('bFolder');
@@ -4666,14 +4685,19 @@
     const yml = 'directory: /data\npermissions: CRUD\ncors:\n  enabled: true\n  credentials: true\n  allow_private_network: true\n  allowed_hosts:\n    - ' + location.origin +
       '\n  allowed_headers:\n    - Authorization\n    - Content-Type\n  allowed_methods:\n    - GET\n    - PUT\n    - OPTIONS\nusers:\n  - username: notenbuch\n    password: BITTE-EIGENES-PASSWORT';
     const html =
-      '<div class="field"><span class="lbl">Wie sollen MacBook und iPad abgeglichen werden?</span><div class="modi">' +
+      '<div class="field"><span class="lbl">Wie sollen deine Geräte (Mac, iPad, Windows-PC) abgeglichen werden?</span><div class="modi">' +
       [['aus', 'Kein Abgleich', 'Jedes Gerät hat seine eigenen Daten.'],
-       ['icloud', 'iCloud Drive – von Hand', 'Sicherung verschlüsselt in iCloud Drive speichern und auf dem anderen Gerät laden. Mit Erinnerung.'],
+       ['icloud', 'Cloud-Ordner – von Hand', 'Sicherung verschlüsselt in iCloud Drive, Dropbox, Google Drive, OneDrive o. Ä. speichern und auf dem anderen Gerät laden. Mit Erinnerung.'],
        ['nas', 'Synology-NAS – automatisch', 'Abgleich im Hintergrund über WebDAV, verschlüsselt. Einmalige Einrichtung an der NAS nötig.']]
         .map(o => '<label class="modus"><input type="radio" name="syMode" value="' + o[0] + '"' + (SY.mode === o[0] ? ' checked' : '') + '><span><b>' + o[1] + '</b><small>' + o[2] + '</small></span></label>').join('') + '</div></div>' +
-      '<div id="syIcloud">' + folderBox('syFolder', 'Ablageordner in iCloud Drive (wird beim Speichern und Laden angezeigt):') + '<div class="field"><label>Erinnerung an die Sicherung</label><select id="syRemind">' +
+      '<div id="syIcloud"><div class="field"><label for="syCloud">Clouddienst</label><select id="syCloud">' +
+        Object.entries(CLOUDS).map(([k, c]) => '<option value="' + k + '"' + (cloudKey() === k ? ' selected' : '') + '>' + c.n + '</option>').join('') + '</select>' +
+        '<div class="hint">Funktioniert mit jedem Dienst, der einen Ordner auf dem Gerät bzw. in der Dateien-App anlegt. Die Sicherungsdatei ist verschlüsselt – der Clouddienst kann die Noten nicht lesen.</div></div>' +
+        folderBox('syFolder', 'Ablageordner (wird beim Speichern und Laden angezeigt):') +
+        '<details class="help" id="syCloudHelp"><summary>Einrichtung für ' + cloudName() + '</summary><ul>' + cloudHelp(cloudKey(), !!(navigator.canShare && window.File)) + '</ul></details>' +
+        '<div class="field"><label>Erinnerung an die Sicherung</label><select id="syRemind">' +
         [[1, 'täglich, wenn sich etwas geändert hat'], [3, 'alle 3 Tage'], [7, 'wöchentlich'], [0, 'nie']].map(o => '<option value="' + o[0] + '"' + (+SY.remind === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') +
-        '</select></div><div class="hint">Nach dem Speichern öffnet sich direkt das Fenster, in dem die Sicherungsdatei erstellt und in iCloud Drive abgelegt wird. Später geht das jederzeit über „Sicherung speichern …“ in der Seitenleiste.</div></div>' +
+        '</select></div><div class="hint">Nach dem Speichern öffnet sich direkt das Fenster, in dem die Sicherungsdatei erstellt und im Cloud-Ordner abgelegt wird. Später geht das jederzeit über „Sicherung speichern …“ in der Seitenleiste.</div></div>' +
       '<div id="syNas">' + (httpsOk ? '' : '<div class="warn">Die NAS-Synchronisierung funktioniert nur in der App bzw. über die Web-Adresse (https).</div>') +
         '<div class="field"><label>WebDAV-Adresse des Ordners</label><input type="text" id="nUrl" value="' + esc(SY.nas.url) + '" placeholder="https://deinname.synology.me:8443/" autocapitalize="off" spellcheck="false"></div>' +
         '<div class="grid2"><div class="field"><label>Benutzer (NAS)</label><input type="text" id="nUser" value="' + esc(SY.nas.user) + '" autocapitalize="off" spellcheck="false"></div>' +
@@ -4698,6 +4722,8 @@
       if (b) b.textContent = m === 'icloud' ? 'Speichern & Sicherung erstellen …' : m === 'nas' ? 'Speichern & synchronisieren' : 'Speichern';
     };
     dlg.querySelectorAll('input[name=syMode]').forEach(r => r.addEventListener('change', show)); show();
+    dq('#syCloud').addEventListener('change', e => { const c = CLOUDS[e.target.value]; dq('#syFolder').placeholder = c.ph;
+      dq('#syCloudHelp').innerHTML = '<summary>Einrichtung für ' + c.n + '</summary><ul>' + cloudHelp(e.target.value, !!(navigator.canShare && window.File)) + '</ul>'; dq('#syCloudHelp').open = true; });
     const readNas = () => ({url:dq('#nUrl').value.trim(), user:dq('#nUser').value.trim(), pass:dq('#nPass').value, syncpw:dq('#nSync').value, auto:dq('#nAuto').checked});
     if (dq('#nCopy')) dq('#nCopy').onclick = () => { try { navigator.clipboard.writeText(yml); dq('#nCopy').textContent = '✓ kopiert'; } catch(e){} };
     dq('#nTest').onclick = async () => {
@@ -4729,7 +4755,7 @@
         SEC = {pass:n.pass, syncpw:n.syncpw};
         if (changedTarget){ SY.meta.rev = null; SY.meta.dirty = DB.klassen.length > 0; }
       } else { SEC = null; }
-      SY.mode = mode; SY.remind = +dq('#syRemind').value; SY.folder = (dq('#syFolder').value || '').trim();
+      SY.mode = mode; SY.remind = +dq('#syRemind').value; SY.folder = (dq('#syFolder').value || '').trim(); SY.cloud = dq('#syCloud').value;
       await saveSecrets(); saveSY();
       dlg.close(); renderSyncStatus(); renderBuch();
       if (mode === 'nas') doSync(true);
@@ -4742,7 +4768,7 @@
     const el = $('syncStatus'); if (!el) return;
     const m = DB.meta || {}, open = m.changedAt && (!SY.meta.savedAt || m.changedAt > SY.meta.savedAt);
     let h = '';
-    if (SY.mode === 'icloud') h = 'iCloud Drive' + (SY.folder ? ' · 📁 ' + esc(SY.folder) : '') + '<br>letzte Sicherung: <b>' + agoText(SY.meta.savedAt) + '</b>' + (open ? '<br><span style="color:var(--warn)">● ungesicherte Änderungen</span>' : '');
+    if (SY.mode === 'icloud') h = esc(cloudName()) + (SY.folder ? ' · 📁 ' + esc(SY.folder) : '') + '<br>letzte Sicherung: <b>' + agoText(SY.meta.savedAt) + '</b>' + (open ? '<br><span style="color:var(--warn)">● ungesicherte Änderungen</span>' : '');
     else if (SY.mode === 'nas'){
       if (isLocked()) h = 'NAS · gesperrt';
       else if (!SEC) h = '<span style="color:var(--warn)">● NAS: Zugangsdaten fehlen</span>';
