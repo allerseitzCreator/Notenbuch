@@ -932,14 +932,29 @@
     {id:uid(), name: 'Mündlich', w:1, typ:'note'}];
   const KAT_VORSCHLAEGE = [['Klassenarbeiten','punkte'],['Klausuren','punkte'],['Tests','punkte'],['Mündlich','note'],
     ['Praktische Note','note'],['Hausaufgaben','note'],['Referate / Präsentationen','note'],['Projekt','note'],['Heftführung','note']];
-  const APP_VERSION = '35';
+  const APP_VERSION = '36';
   /* ---------- Sport: Wertungstabellen (Zeit / Weite / Höhe → Note) ---------- */
   const SP_STUF = ['1','1-','1-2','2+','2','2-','2-3','3+','3','3-','3-4','4+','4','4-','4-5','5+','5','5-','5-6','6+'];
-  const spBase = n => String(n).replace(/\s+\d+([.,]\d+)?\s*(kg|g)$/i, '').trim();      // „Kugel 4 kg“ → „Kugel“
+  const spBase = n => String(n).replace(/\s+\d+([.,]\d+)?\s*(kg|g)$/i, '').replace(/^\d+\s*m\s+(Hürden)$/i, '$1').trim();      // „Kugel 4 kg“ → „Kugel“, „110 m Hürden“ → „Hürden“
+  // Stufen einer Tabelle: Mittelstufe 1 … 6+ (Viertelnoten) oder Kursstufe in Punkten (t.st, z. B. 15 … 1)
+  const spLevels = t => t.st ? t.st.map(v => ({lab:num(v), v})) : SP_STUF.map((lab, i) => ({lab, v:1 + i * 0.25}));
+  const spWorst = t => t.st ? {lab:'0', v:0} : {lab:'6', v:6};
+  const klLbl = kl => +kl === 0 ? 'Kursstufe' : 'Klasse ' + kl;
+  const klShort = kl => +kl === 0 ? 'KS' : 'Kl. ' + kl;
+  const spKls = k => [...new Set((DB.sport || []).filter(t => (k.stufe === 'kurs') === (+t.kl === 0)).map(t => +t.kl))].sort((a, b) => a - b);
+  const klSel = (id, kls, val) => '<select id="' + id + '">' + kls.map(x => '<option value="' + x + '"' + (+x === +val ? ' selected' : '') + '>' + (+x === 0 ? 'Kursstufe' : x) + '</option>').join('') + '</select>';
+  // Grenzwert-Zellen: Zahl, „1:29,1“ (min:s) oder „15:28:00“ (min:s:hundertstel)
+  function spCellNum(c){
+    const x = String(c ?? '').trim().replace(/\s+/g, ''); if (!x) return null;
+    let m = /^(\d+):(\d{1,2}):(\d{1,2})$/.exec(x); if (m) return +m[1] * 60 + +m[2] + +m[3] / 100;
+    m = /^(\d+):(\d{1,2}([.,]\d+)?)$/.exec(x); if (m) return +m[1] * 60 + parseFloat(m[2].replace(',', '.'));
+    const v = parseFloat(x.replace(',', '.')); return isNaN(v) ? null : v;
+  }
+  const spFmt = (t, x) => x == null ? '' : spIsZeit(t) && x >= 60 ? Math.floor(x / 60) + ':' + (x % 60 < 10 ? '0' : '') + num(Math.round((x % 60) * 100) / 100) : num(x);
   const spTabs = kl => (DB.sport || []).filter(t => +t.kl === +kl);
   const spFind = (kl, g, name) => (DB.sport || []).find(t => +t.kl === +kl && t.g === g && t.name === name);
   const spIsZeit = t => t.einheit === 's';
-  const spKlasseGuess = k => { const m = /(\d{1,2})/.exec(k.name || ''); return m ? +m[1] : null; };
+  const spKlasseGuess = k => { if (k.stufe === 'kurs') return 0; const m = /(\d{1,2})/.exec(k.name || ''); return m ? +m[1] : null; };
   const normG = v => { v = String(v || '').trim().toLowerCase();
     if (/^(m|j|männlich|maennlich|junge|jungen|schüler|schueler|male|boy)$/.test(v)) return 'm';
     if (/^(w|f|weiblich|mädchen|maedchen|schülerin|schuelerin|schülerinnen|female|girl)$/.test(v)) return 'w';
@@ -947,6 +962,8 @@
   // Leistung lesen: „13,4“, „13.4 s“, „1:32,5“ (min:s), „4,35 m“, „2550“
   function spParse(raw){
     let x = String(raw).trim().toLowerCase().replace(/\s+/g, '').replace(/(sek|sec|min|s|m)$/, '');
+    const m3 = /^(\d+):(\d{1,2}):(\d{1,2})$/.exec(x);
+    if (m3) return +m3[1] * 60 + +m3[2] + +m3[3] / 100;
     const mm = /^(\d+):(\d{1,2}([.,]\d+)?)$/.exec(x);
     if (mm) return +mm[1] * 60 + parseFloat(mm[2].replace(',', '.'));
     if (!/^\d+([.,]\d+)?$/.test(x)) return null;
@@ -954,18 +971,21 @@
   }
   // beste Stufe, deren Grenzwert erreicht ist; schlechter als 6+ → 6
   function spGrade(t, x){
-    const z = spIsZeit(t);
-    for (let i = 0; i < SP_STUF.length; i++){ const th = +t.w[i]; if (z ? x <= th + 1e-9 : x >= th - 1e-9) return 1 + i * 0.25; }
-    return 6;
+    const z = spIsZeit(t), L = spLevels(t);
+    for (let i = 0; i < L.length; i++){ const th = t.w[i]; if (th == null || isNaN(+th)) continue; if (z ? x <= +th + 1e-9 : x >= +th - 1e-9) return L[i].v; }
+    return spWorst(t).v;
   }
+  const spPrevHtml = t => spLevels(t).map((L, i) => t.w[i] == null ? '' : '<span><b>' + L.lab + '</b> ' + (spIsZeit(t) ? '≤ ' : '≥ ') + spFmt(t, +t.w[i]) + '</span>').join('') +
+    '<span><b>' + spWorst(t).lab + '</b> ' + (spIsZeit(t) ? 'langsamer' : 'weniger') + '</span>';
   // Kategoriename („50m“, „Weit“, „Kugel“, „12 min“) → passende Disziplin
   const spNorm = x => String(x || '').toLowerCase().replace(/\s+/g, '').replace(/meter$/, 'm');
   const spMatchBase = (bases, name) => { const n = spNorm(name); if (!n) return null;
     return bases.find(b => spNorm(b) === n) || bases.find(b => spNorm(b).startsWith(n)) || bases.find(b => spNorm(b).includes(n)) || bases.find(b => n.includes(spNorm(b))) || null; };
   function spGuess(k, name, kl){
-    const kls = [...new Set((DB.sport || []).map(t => +t.kl))].sort((a, b) => a - b);
-    if (!kls.length) return {kl: kl || spKlasseGuess(k) || null, m:'', w:''};
-    if (!kls.includes(+kl)) kl = kls.includes(spKlasseGuess(k)) ? spKlasseGuess(k) : kls[0];
+    const kls = spKls(k);
+    if (!kls.length) return {kl: kl ?? spKlasseGuess(k), m:'', w:''};
+    if (kl == null || kl === '' || !kls.includes(+kl)) kl = kls.includes(spKlasseGuess(k)) ? spKlasseGuess(k) : kls[0];
+    kl = +kl;
     const T = spTabs(kl), base = spMatchBase([...new Set(T.map(t => spBase(t.name)))], name);
     const pick = g => { const t = T.find(t => t.g === g && spBase(t.name) === base); return t ? t.name : ''; };
     return {kl, m: base ? pick('m') : '', w: base ? pick('w') : ''};
@@ -978,7 +998,7 @@
     k.leistungen.push(l); saveDB(); renderBuch();
     setTimeout(() => { const inp = document.querySelector('input[data-l="' + l.id + '"]'); if (inp){ inp.focus(); inp.scrollIntoView({block:'nearest', inline:'center'}); } }, 0);
   }
-  const spSub = l => { const sp = l.sport || {}; return 'Kl. ' + (sp.kl || '?') + ' · ' + (spFind(sp.kl, 'm', sp.m) || spFind(sp.kl, 'w', sp.w) ? (spIsZeit(spFind(sp.kl, 'm', sp.m) || spFind(sp.kl, 'w', sp.w)) ? 'Zeit (s)' : 'Meter') : 'keine Tabelle'); };   // bei jeder Veröffentlichung erhöhen (wie CACHE in sw.js)
+  const spSub = l => { const sp = l.sport || {}; return (sp.kl == null ? 'Kl. ?' : klShort(sp.kl)) + ' · ' + (spFind(sp.kl, 'm', sp.m) || spFind(sp.kl, 'w', sp.w) ? (spIsZeit(spFind(sp.kl, 'm', sp.m) || spFind(sp.kl, 'w', sp.w)) ? 'Zeit (s)' : 'Meter') : 'keine Tabelle'); };   // bei jeder Veröffentlichung erhöhen (wie CACHE in sw.js)
   const katTyp = c => c && c.typ === 'note' ? 'note' : c && c.typ === 'sport' ? 'sport' : 'punkte';
   const isSportKat = c => katTyp(c) === 'sport';
   const FAECHER = ['Deutsch','Englisch','Französisch','Latein','Spanisch','Italienisch','Griechisch','Mathematik','Physik','Chemie','Biologie','NwT','BNT','Informatik','Geschichte','Geographie','Gemeinschaftskunde','Wirtschaft','WBS','Ethik','Ev. Religion','Kath. Religion','Kunst','Musik','Sport','Philosophie','Psychologie'];
@@ -1009,7 +1029,7 @@
     if (/^\d([.,]\d{1,2})?$/.test(s)){ const v = parseFloat(s.replace(',', '.')); return v >= 1 && v <= 6 ? v : null; }
     return null;
   }
-  const gradeLabel = (stufe, v) => stufe === 'kurs' ? String(v).padStart(2, '0') : mLabel(v, 'viertel');
+  const gradeLabel = (stufe, v) => stufe === 'kurs' ? (Number.isInteger(v) ? String(v).padStart(2, '0') : num(v, 1)) : mLabel(v, 'viertel');
   const fmtAvg = x => x == null ? '–' : num(x, 2);
 
   /* ---------- Smileys (1 = lachend/dunkelgrün … 6 = weinend/rot) ---------- */
@@ -1807,7 +1827,7 @@
       '<div class="field"><span class="lbl">Art der Kategorie</span><div class="seg">' +
       '<label title="Klassenarbeiten, Tests, Vokabeltests …"><input type="radio" name="cTyp" value="punkte"' + (katTyp(d) === 'punkte' ? ' checked' : '') + '>Punkte + Notenschlüssel</label>' +
       '<label title="Mündlich, praktisch, Referate …"><input type="radio" name="cTyp" value="note"' + (katTyp(d) === 'note' ? ' checked' : '') + '>Noten direkt (Smileys)</label>' +
-      (k.stufe !== 'kurs' || katTyp(d) === 'sport' ? '<label title="Zeiten, Weiten, Höhen – Note aus der Wertungstabelle"><input type="radio" name="cTyp" value="sport"' + (katTyp(d) === 'sport' ? ' checked' : '') + '>Sport</label>' : '') + '</div>' +
+      (true ? '<label title="Zeiten, Weiten, Höhen – Note aus der Wertungstabelle"><input type="radio" name="cTyp" value="sport"' + (katTyp(d) === 'sport' ? ' checked' : '') + '>Sport</label>' : '') + '</div>' +
       (n ? '<div class="hint">Beim Umstellen werden die vorhandenen Einträge umgewandelt; eingetragene Werte bleiben stehen.</div>' : '') + '</div></div>' +
       '<div class="field"><span class="lbl">Farbe im Notenbuch</span><div class="fswatch">' + KFARBEN.map(x => '<label><input type="radio" name="cFarbe" value="' + x[0] + '"' + (x[0] === curF ? ' checked' : '') + '>' +
         '<span class="kfarb' + (x[0] === 'keine' ? ' keine' : '') + '" style="background:' + (x[2] || '#fff') + '"></span>' + x[1] + '</label>').join('') + '</div></div>' +
@@ -1825,15 +1845,15 @@
       const box = dq('#cSport');
       dq('#cStreichBox').style.display = cTyp() === 'note' ? 'none' : '';
       if (cTyp() !== 'sport'){ box.innerHTML = ''; return; }
-      const kls = [...new Set(DB.sport.map(t => +t.kl))].sort((a, b) => a - b);
-      if (!kls.length){ box.innerHTML = '<div class="keybox">Es sind noch keine Sport-Wertungstabellen hinterlegt. Importiere sie zuerst unter <b>Vorlagen … › Sport-Wertungstabellen</b>.</div>'; return; }
+      const kls = spKls(k);
+      if (!kls.length){ box.innerHTML = '<div class="keybox">Es sind noch keine Sport-Wertungstabellen ' + (k.stufe === 'kurs' ? 'für die Kursstufe ' : 'für die Klassen 5–10 ') + 'hinterlegt. Importiere sie zuerst unter <b>Vorlagen … › Sport-Wertungstabellen</b>.</div>'; return; }
       if (!spCfg || !spManual){ spCfg = spGuess(k, dq('#cName').value, spCfg && spCfg.kl); if (!spCfg.m && !spCfg.w && /leicht|athlet|sport|schwimm|turn|spiel|wettkampf|bundesjugend/i.test(dq('#cName').value)) spCfg.multi = true; }
       const T = spTabs(spCfg.kl), bases = [...new Set(T.map(t => spBase(t.name)))];
       const cur = spCfg.multi ? '*' : spBase(spCfg.m || spCfg.w || '');
       const opts = (g, b) => T.filter(t => t.g === g && spBase(t.name) === b).map(t => t.name);
       const sel = (id, list, val, none) => '<select id="' + id + '">' + (none ? '<option value="">' + none + '</option>' : '') + list.map(x => '<option value="' + esc(String(x)) + '"' + (String(x) === String(val) ? ' selected' : '') + '>' + esc(String(x)) + '</option>').join('') + '</select>';
       const miss = k.schueler.filter(x => x.geschlecht !== 'm' && x.geschlecht !== 'w').length;
-      box.innerHTML = '<div class="keybox" style="margin-bottom:12px"><div class="grid3" style="grid-template-columns:110px 1fr"><div class="field"><label>Jahrgang</label>' + sel('csKl', kls, spCfg.kl) + '</div>' +
+      box.innerHTML = '<div class="keybox" style="margin-bottom:12px"><div class="grid3" style="grid-template-columns:110px 1fr"><div class="field"><label>Jahrgang</label>' + klSel('csKl', kls, spCfg.kl) + '</div>' +
         '<div class="field"><label>Wertungstabelle (Disziplin)</label>' + sel('csDis', bases, cur, '– bitte wählen –').replace('</select>', '<option value="*"' + (cur === '*' ? ' selected' : '') + '>verschiedene Disziplinen – bei jedem „+“ wählen</option></select>') + '</div></div>' +
         (cur && cur !== '*' ? '<div class="grid2"><div class="field"><label>Jungen</label>' + sel('csM', opts('m', cur), spCfg.m, '– keine Tabelle –') + '</div><div class="field"><label>Mädchen</label>' + sel('csW', opts('w', cur), spCfg.w, '– keine Tabelle –') + '</div></div>' : '') +
         '<div class="hint" style="margin:0">' + (cur === '*' ? 'Für Sammelkategorien wie „Leichtathletik“: Beim „+“ wählst du jedes Mal die Disziplin (z. B. Hochsprung, Weitsprung, 50 m). ' : cur ? 'Die Disziplin wurde ' + (spManual ? 'gewählt' : 'aus dem Namen erkannt') + '. ' : 'Tipp: Den Namen wie die Disziplin schreiben (z. B. „50m“, „Weitsprung“, „Kugel“, „12 min“) – dann wird die Tabelle automatisch gewählt. ') +
@@ -2184,35 +2204,54 @@
 
   /* ---------- Sport-Wertungstabellen verwalten ---------- */
   function spCsv(){
-    const L = ['Geschlecht;Klasse;Disziplin;Einheit;' + SP_STUF.join(';')];
-    DB.sport.slice().sort((a, b) => a.g.localeCompare(b.g) || a.kl - b.kl || a.name.localeCompare(b.name, 'de'))
-      .forEach(t => L.push([t.g, t.kl, t.name, t.einheit].concat(t.w.map(x => num(+x))).map(csvCell).join(';')));
+    const L = [], groups = new Map();
+    DB.sport.slice().sort((a, b) => (+a.kl || 99) - (+b.kl || 99) || a.g.localeCompare(b.g) || a.name.localeCompare(b.name, 'de'))
+      .forEach(t => { const key = spLevels(t).map(x => x.lab).join(';'); if (!groups.has(key)) groups.set(key, []); groups.get(key).push(t); });
+    groups.forEach((ts, key) => {
+      if (L.length) L.push('');
+      L.push('Geschlecht;Klasse;Disziplin;Einheit;' + key);
+      ts.forEach(t => L.push([t.g, +t.kl === 0 ? 'KS' : t.kl, t.name, t.einheit].concat(t.w.map(x => x == null ? '' : spFmt(t, +x))).map(csvCell).join(';')));
+    });
     return '\ufeff' + L.join('\r\n') + '\r\n';
   }
+  // Eine Datei kann mehrere Blöcke mit eigener Kopfzeile enthalten (Klasse 5–10: 1 … 6+; Kursstufe: 15 … 1 Punkte)
   function spImportRows(rows){
-    const head = rows.findIndex(r => r.some(c => /disziplin/i.test(c)) && SP_STUF.every(lab => r.some(c => String(c).trim() === lab)));
-    if (head < 0) throw new Error('Keine Kopfzeile gefunden. Erwartet: Geschlecht; Klasse; Disziplin; Einheit; 1; 1-; 1-2; 2+; … ; 6+');
-    const h = rows[head].map(c => String(c).trim()), col = re => h.findIndex(c => re.test(c));
-    const cG = col(/geschl|^m\/w$|^g$/i), cK = col(/klasse|jahrgang/i), cD = col(/disziplin/i), cE = col(/einheit/i), cS = SP_STUF.map(lab => h.indexOf(lab));
-    if (cG < 0 || cK < 0) throw new Error('Spalten „Geschlecht“ und „Klasse“ fehlen.');
-    const out = [], skipped = [];
-    rows.slice(head + 1).forEach((r, i) => {
-      const name = String(r[cD] ?? '').trim(); if (!name) return;
-      const g = normG(r[cG]), kl = parseInt(String(r[cK]).replace(/\D/g, ''), 10);
-      const w = cS.map(c => parseFloat(String(r[c] ?? '').replace(',', '.')));
-      if (!g || !kl || w.some(x => isNaN(x))){ skipped.push(head + i + 2); return; }
-      const e = String(cE >= 0 ? r[cE] : '').trim().toLowerCase();
-      const einheit = /^(s|sek|sec|sekunden|zeit)$/.test(e) ? 's' : /^(m|meter|weite|höhe|hoehe|strecke)$/.test(e) ? 'm' : (w[0] < w[w.length - 1] ? 's' : 'm');
-      out.push({g, kl, name, einheit, w});
+    const isHead = r => { const c = r.map(x => String(x ?? '').trim());
+      if (!c.some(x => /disziplin/i.test(x))) return null;
+      if (SP_STUF.every(lab => c.includes(lab))) return {mode:'m'};
+      const nums = c.filter(x => /^\d{1,2}([.,]5)?$/.test(x)); return nums.length >= 5 ? {mode:'k'} : null; };
+    const out = [], skipped = []; let H = null, found = false;
+    rows.forEach((r, ri) => {
+      const hd = isHead(r);
+      if (hd){
+        found = true; const h = r.map(c => String(c ?? '').trim()), col = re => h.findIndex(c => re.test(c));
+        H = {cG:col(/geschl|^m\/w$|^g$/i), cK:col(/klasse|jahrgang|stufe/i), cD:col(/disziplin/i), cE:col(/einheit/i)};
+        if (hd.mode === 'm'){ H.cS = SP_STUF.map(lab => h.indexOf(lab)); H.st = null; }
+        else { H.cS = []; H.st = []; h.forEach((c, i) => { if (/^\d{1,2}([.,]5)?$/.test(c) && i > H.cD){ H.cS.push(i); H.st.push(parseFloat(c.replace(',', '.'))); } }); }
+        if (H.cG < 0 || H.cK < 0) throw new Error('Spalten „Geschlecht“ und „Klasse“ fehlen.');
+        return;
+      }
+      if (!H) return;
+      const name = String(r[H.cD] ?? '').trim(); if (!name) return;
+      const g = normG(r[H.cG]), kr = String(r[H.cK] ?? '').trim();
+      const kl = /^(ks|k|kurs|kursstufe|j1|j2|oberstufe|abi)/i.test(kr) ? 0 : parseInt(kr.replace(/\D/g, ''), 10);
+      const w = H.cS.map(c => spCellNum(r[c]));
+      const okVals = w.filter(x => x != null);
+      if (!g || isNaN(kl) || (H.st ? okVals.length < 2 : w.some(x => x == null))){ skipped.push(ri + 1); return; }
+      const e = String(H.cE >= 0 ? r[H.cE] : '').trim().toLowerCase();
+      const einheit = /^(s|sek|sec|sekunden|zeit)$/.test(e) ? 's' : /^(m|meter|weite|höhe|hoehe|strecke)$/.test(e) ? 'm' : (okVals[0] < okVals[okVals.length - 1] ? 's' : 'm');
+      const t = {g, kl, name, einheit, w}; if (H.st) t.st = H.st.slice();
+      out.push(t);
     });
+    if (!found) throw new Error('Keine Kopfzeile gefunden. Erwartet: Geschlecht; Klasse; Disziplin; Einheit; 1; 1-; 1-2; 2+; … ; 6+  (Kursstufe: … ; 15; 14,5; … ; 1)');
     return {out, skipped};
   }
   function openSport(){
-    const kls = [...new Set(DB.sport.map(t => +t.kl))].sort((a, b) => a - b);
-    const list = kls.length ? kls.map(kl => '<div class="spkl"><b>Klasse ' + kl + '</b>' + ['m', 'w'].map(g => {
+    const kls = [...new Set(DB.sport.map(t => +t.kl))].sort((a, b) => (a || 99) - (b || 99));
+    const list = kls.length ? kls.map(kl => '<div class="spkl"><b>' + klLbl(kl) + '</b>' + ['m', 'w'].map(g => {
         const T = spTabs(kl).filter(t => t.g === g); if (!T.length) return '';
         return '<div><span class="hint" style="margin:0">' + (g === 'm' ? 'Jungen' : 'Mädchen') + ':</span> ' + T.map(t => '<button type="button" class="spchip" data-sp="' + esc(g + '|' + kl + '|' + t.name) + '">' + esc(t.name) + '</button>').join('') + '</div>'; }).join('') + '</div>').join('')
-      : '<p class="hint">Noch keine Wertungstabellen. Importiere eine CSV- oder Excel-Datei im Aufbau<br><code>Geschlecht; Klasse; Disziplin; Einheit; 1; 1-; 1-2; 2+; 2; … ; 5-6; 6+</code><br>Einheit: <b>s</b> = Zeit (weniger ist besser), <b>m</b> = Meter (Weite, Höhe oder Laufstrecke – mehr ist besser).</p>';
+      : '<p class="hint">Noch keine Wertungstabellen. Importiere eine CSV- oder Excel-Datei im Aufbau<br><code>Geschlecht; Klasse; Disziplin; Einheit; 1; 1-; 1-2; 2+; 2; … ; 5-6; 6+</code><br>Kursstufe: Klasse „KS“ und Punkte als Spalten <code>15; 14,5; 14; … ; 1</code>. Zeiten auch als „1:29,1“.<br>Einheit: <b>s</b> = Zeit (weniger ist besser), <b>m</b> = Meter (Weite, Höhe oder Laufstrecke – mehr ist besser).</p>';
     openDialog('Sport-Wertungstabellen',
       (kls.length ? '<p class="hint" style="margin-top:0">' + DB.sport.length + ' Tabellen. Antippen zeigt die Grenzwerte. Beim Import werden gleichnamige Tabellen (gleiches Geschlecht, Klasse, Disziplin) ersetzt.</p>' : '') +
       list + '<div id="spDetail"></div>',
@@ -2224,8 +2263,8 @@
       const b = e.target.closest('[data-sp]'); if (!b) return;
       const [g, kl, name] = b.dataset.sp.split('|'), t = spFind(kl, g, name); if (!t) return;
       dlg.querySelectorAll('.spchip').forEach(x => x.classList.toggle('on', x === b));
-      dq('#spDetail').innerHTML = '<div class="keybox" style="margin-top:12px"><div class="keysum">Klasse ' + kl + ' · ' + (g === 'm' ? 'Jungen' : 'Mädchen') + ' · ' + esc(name) + ' · ' + (spIsZeit(t) ? 'Zeit in Sekunden' : 'Meter') + '</div><div class="keymini">' +
-        SP_STUF.map((lab, i) => '<span><b>' + lab + '</b> ' + (spIsZeit(t) ? '≤ ' : '≥ ') + num(+t.w[i]) + '</span>').join('') + '<span><b>6</b> ' + (spIsZeit(t) ? 'langsamer' : 'weniger') + '</span></div></div>';
+      dq('#spDetail').innerHTML = '<div class="keybox" style="margin-top:12px"><div class="keysum">' + klLbl(kl) + ' · ' + (g === 'm' ? 'Jungen' : 'Mädchen') + ' · ' + esc(name) + ' · ' + (spIsZeit(t) ? 'Zeit in Sekunden' : 'Meter') + '</div><div class="keymini">' +
+        spPrevHtml(t) + '</div></div>';
     });
   }
   function spImport(){
@@ -2325,7 +2364,7 @@
       '<div class="field"><label>Kategorie</label><select id="lKat">' + katList.map(c => '<option value="' + c.id + '"' + (c.id === d.kat ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('') + '</select></div>' +
       '<div class="field"><label>Gewicht</label><input type="number" id="lGew" min="0" step="0.5" value="' + d.gew + '"></div></div>' +
       '<div class="field"><span class="lbl">Wie soll eingetragen werden?</span><div class="modi">' +
-      Object.entries(MODI).filter(([m]) => m !== 'sport' || d.modus === 'sport' || (k.stufe !== 'kurs' && DB.sport.length)).map(([m, o]) => '<label class="modus"><input type="radio" name="lModus" value="' + m + '"' + (d.modus === m ? ' checked' : '') + '><span><b>' + o.t + '</b><small>' + o.d + '</small></span></label>').join('') +
+      Object.entries(MODI).filter(([m]) => m !== 'sport' || d.modus === 'sport' || spKls(k).length).map(([m, o]) => '<label class="modus"><input type="radio" name="lModus" value="' + m + '"' + (d.modus === m ? ' checked' : '') + '><span><b>' + o.t + '</b><small>' + o.d + '</small></span></label>').join('') +
       '</div></div><div id="lAufg"></div><div id="lKey"></div>';
     const modus = () => dlg.querySelector('input[name=lModus]:checked').value;
     const readAufg = () => dlg.querySelectorAll('.lat').forEach((row, i) => {
@@ -2371,8 +2410,8 @@
     let spBaseSel = d.sport ? spBase(d.sport.m || d.sport.w || '') : null;
     const renderSport = () => {
       const box = dq('#lKey');
-      const kls = [...new Set(DB.sport.map(t => +t.kl))].sort((a, b) => a - b);
-      if (!kls.length){ box.innerHTML = '<div class="keybox">Es sind noch keine Sport-Wertungstabellen hinterlegt. Importiere sie unter <b>Vorlagen … › Sport-Wertungstabellen</b>.</div>'; return; }
+      const kls = spKls(k);
+      if (!kls.length){ box.innerHTML = '<div class="keybox">Es sind noch keine passenden Sport-Wertungstabellen hinterlegt. Importiere sie unter <b>Vorlagen … › Sport-Wertungstabellen</b>.</div>'; return; }
       const sp = d.sport || (d.sport = {kl: kls.includes(spKlasseGuess(k)) ? spKlasseGuess(k) : kls[0], m:'', w:''});
       if (!kls.includes(+sp.kl)) sp.kl = kls[0];
       const T = spTabs(sp.kl), bases = [...new Set(T.map(t => spBase(t.name)))];
@@ -2382,10 +2421,10 @@
       if (isNew && !nameTouched) dq('#lName').value = spBaseSel;
       const sel = (id, list, val, none) => '<select id="' + id + '">' + (none ? '<option value="">– keine Tabelle –</option>' : '') + list.map(x => '<option value="' + esc(String(x)) + '"' + (String(x) === String(val) ? ' selected' : '') + '>' + esc(String(x)) + '</option>').join('') + '</select>';
       const prev = g => { const t = spFind(sp.kl, g, sp[g]); if (!t) return '';
-        return '<div class="spprev"><div class="keysum">' + (g === 'm' ? 'Jungen' : 'Mädchen') + ' · ' + esc(t.name) + ' · ' + (spIsZeit(t) ? 'Zeit in Sekunden – weniger ist besser' : 'Meter – mehr ist besser') + '</div><div class="keymini">' +
-          SP_STUF.map((lab, i) => '<span><b>' + lab + '</b> ' + (spIsZeit(t) ? '≤ ' : '≥ ') + num(+t.w[i]) + '</span>').join('') + '</div></div>'; };
+        return '<div class="spprev"><div class="keysum">' + (g === 'm' ? 'Jungen' : 'Mädchen') + ' · ' + esc(t.name) + ' · ' + (spIsZeit(t) ? 'Zeit – weniger ist besser' : 'Meter – mehr ist besser') + (t.st ? ' · Punkte' : '') + '</div><div class="keymini">' +
+          spPrevHtml(t) + '</div></div>'; };
       const miss = k.schueler.filter(x => x.geschlecht !== 'm' && x.geschlecht !== 'w').length;
-      box.innerHTML = '<div class="keybox"><div class="grid3" style="grid-template-columns:110px 1fr 1fr"><div class="field"><label>Jahrgang</label>' + sel('spKl', kls, sp.kl) + '</div>' +
+      box.innerHTML = '<div class="keybox"><div class="grid3" style="grid-template-columns:110px 1fr 1fr"><div class="field"><label>Jahrgang</label>' + klSel('spKl', kls, sp.kl) + '</div>' +
         '<div class="field" style="grid-column:span 2"><label>Disziplin</label>' + sel('spDis', bases, spBaseSel) + '</div></div>' +
         '<div class="grid2"><div class="field"><label>Tabelle Jungen</label>' + sel('spM', opts('m'), sp.m, true) + '</div><div class="field"><label>Tabelle Mädchen</label>' + sel('spW', opts('w'), sp.w, true) + '</div></div>' +
         prev('m') + prev('w') +
