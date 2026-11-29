@@ -217,6 +217,7 @@
   .hl-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line);background:#fafbfd}
   .hl-title{font-weight:700;font-size:18px;color:var(--accent);margin-right:4px}
   .hl-head input[type=search]{flex:1;min-width:140px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit}
+  .hl-stand{font-size:11px;font-weight:400;color:var(--muted);margin-left:4px}
   .hl-x{border:0;background:transparent;font-size:20px;line-height:1;cursor:pointer;color:var(--muted);padding:4px 6px}
   .hl-x:hover{color:var(--ink)}
   .hl-body{overflow:auto;padding:14px 22px 26px;-webkit-overflow-scrolling:touch}
@@ -707,7 +708,7 @@
 <div id="hilfe" class="hilfe" hidden role="dialog" aria-label="Anleitung">
   <div class="hl-card">
     <div class="hl-head">
-      <div class="hl-title">Anleitung</div>
+      <div class="hl-title">Anleitung <small class="hl-stand"></small></div>
       <div class="tabs hl-tabs"><button type="button" data-hl="allg" class="active">Notenbuch allgemein</button><button type="button" data-hl="sport">Sport</button></div>
       <input type="search" id="hlSuche" placeholder="Suchen …" autocomplete="off">
       <button type="button" class="btn" id="hlAuf" title="Alle Abschnitte auf- bzw. zuklappen">Alle aufklappen</button>
@@ -767,7 +768,7 @@
 <details><summary>6. Kategorien</summary>
 <ul>
 <li><b>+ Kategorie</b> mit drei Arten: <b>Punkte + Notenschlüssel</b> (Arbeiten, Tests), <b>Noten direkt</b> (Smileys, z. B. mündlich) und <b>Sport</b> (siehe Teil „Sport“).</li>
-<li><b>Farbe</b>: Jede Kategorie bekommt eine Farbe, damit sie sich in der Tabelle abhebt (Kategorie-Überschrift antippen).</li>
+<li><b>Farbe</b>: Jede Kategorie bekommt eine Farbe, damit sie sich in der Tabelle abhebt (Kategorie-Überschrift antippen). Die Farbe gehört fest zur Kategorie und bleibt beim Verschieben oder Löschen anderer Kategorien erhalten.</li>
 <li><b>Schlechteste Leistung streichen</b>: Pro Person zählt die schlechteste Note der Kategorie nicht (ab 2 Noten). Das Feld bleibt sichtbar, ist aber durchgestrichen.</li>
 <li><b>Reihenfolge ändern:</b> Kategorie-Überschrift kurz <b>festhalten</b> und nach links oder rechts ziehen – eine blaue Linie zeigt das Ziel. Die Kategorie wandert mit allen Spalten und ihrem Schnitt.</li>
 <li><b>Einklappen ▾ / Ausklappen ▸</b>: Knopf links in der Kategorie-Überschrift. Eingeklappt bleibt nur der Schnitt sichtbar – so passen alle Schnitte nebeneinander.</li>
@@ -1202,7 +1203,7 @@
     {id:uid(), name: 'Mündlich', w:1, typ:'note'}];
   const KAT_VORSCHLAEGE = [['Klassenarbeiten','punkte'],['Klausuren','punkte'],['Tests','punkte'],['Mündlich','note'],
     ['Praktische Note','note'],['Hausaufgaben','note'],['Referate / Präsentationen','note'],['Projekt','note'],['Heftführung','note']];
-  const APP_VERSION = '43';
+  const APP_VERSION = '44';
   /* ---------- Sport: Wertungstabellen (Zeit / Weite / Höhe → Note) ---------- */
   const SP_STUF = ['1','1-','1-2','2+','2','2-','2-3','3+','3','3-','3-4','4+','4','4-','4-5','5+','5','5-','5-6','6+'];
   const spBase = n => String(n).replace(/\s+\d+([.,]\d+)?\s*(kg|g)$/i, '').replace(/^\d+\s*m\s+(Hürden)$/i, '$1').trim();      // „Kugel 4 kg“ → „Kugel“, „110 m Hürden“ → „Hürden“
@@ -4181,7 +4182,7 @@
         sec.insertAdjacentHTML('beforeend', '<p class="hl-none">Keine Treffer in diesem Teil.' + (other ? ' Im Teil „' + (other.dataset.hl === 'sport' ? 'Sport' : 'Notenbuch allgemein') + '“ gibt es Treffer.' : '') + '</p>'); }
     }
     const auf = () => { const sec = box.querySelector('section[data-hl="' + teil + '"]'), ds = [...sec.querySelectorAll('details:not([hidden])')], open = !ds.every(d => d.open); ds.forEach(d => d.open = open); $('hlAuf').textContent = open ? 'Alle zuklappen' : 'Alle aufklappen'; };
-    const oeffnen = () => { box.hidden = false; $('hlSuche').value = ''; zeige(DB.klassen.some(k => /sport/i.test(k.fach || '')) && DB.view !== 'rechner' && /sport/i.test((aktKlasse() || {}).fach || '') ? 'sport' : teil); };
+    const oeffnen = () => { box.querySelector('.hl-stand').textContent = 'Stand: Version ' + APP_VERSION; box.hidden = false; $('hlSuche').value = ''; zeige(DB.klassen.some(k => /sport/i.test(k.fach || '')) && DB.view !== 'rechner' && /sport/i.test((aktKlasse() || {}).fach || '') ? 'sport' : teil); };
     const schliessen = () => { box.hidden = true; };
     $('hilfeBtn').addEventListener('click', oeffnen);
     $('hlZu').addEventListener('click', schliessen);
