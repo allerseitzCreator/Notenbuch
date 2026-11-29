@@ -470,7 +470,12 @@
   .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
   .chip{border:1px dashed #b9c3d6;background:#fff;border-radius:999px;padding:3px 10px;font:inherit;font-size:12px;cursor:pointer;color:var(--muted)}
   .chip:hover{border-color:var(--accent);color:var(--accent)}
-  table.gb th.cat{cursor:pointer}
+  table.gb th.cat{cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  .tablewrap{position:relative}
+  .tablewrap.katdragging{cursor:grabbing}
+  .tablewrap.katdragging th.cat{cursor:grabbing}
+  table.gb th.cat.katdragsrc{outline:2px dashed var(--accent);outline-offset:-3px;opacity:.8}
+  .katdropbar{position:absolute;top:0;width:4px;border-radius:2px;background:var(--accent);box-shadow:0 0 0 3px rgba(63,108,204,.18);z-index:6;pointer-events:none;transition:left .08s}
   table.gb th.cat:hover .cn{color:var(--accent)}
   table.gb th.cat .cw{font-weight:400;text-transform:none;letter-spacing:0;margin-left:6px}
   table.gb .catadd{margin-left:8px;border:1px solid var(--line);background:#fff;border-radius:6px;padding:0 7px;font:inherit;font-size:13px;line-height:20px;cursor:pointer;color:var(--accent);font-weight:700}
@@ -764,6 +769,7 @@
 <li><b>+ Kategorie</b> mit drei Arten: <b>Punkte + Notenschlüssel</b> (Arbeiten, Tests), <b>Noten direkt</b> (Smileys, z. B. mündlich) und <b>Sport</b> (siehe Teil „Sport“).</li>
 <li><b>Farbe</b>: Jede Kategorie bekommt eine Farbe, damit sie sich in der Tabelle abhebt (Kategorie-Überschrift antippen).</li>
 <li><b>Schlechteste Leistung streichen</b>: Pro Person zählt die schlechteste Note der Kategorie nicht (ab 2 Noten). Das Feld bleibt sichtbar, ist aber durchgestrichen.</li>
+<li><b>Reihenfolge ändern:</b> Kategorie-Überschrift kurz <b>festhalten</b> und nach links oder rechts ziehen – eine blaue Linie zeigt das Ziel. Die Kategorie wandert mit allen Spalten und ihrem Schnitt.</li>
 <li><b>Einklappen ▾ / Ausklappen ▸</b>: Knopf links in der Kategorie-Überschrift. Eingeklappt bleibt nur der Schnitt sichtbar – so passen alle Schnitte nebeneinander.</li>
 </ul></details>
 
@@ -1196,7 +1202,7 @@
     {id:uid(), name: 'Mündlich', w:1, typ:'note'}];
   const KAT_VORSCHLAEGE = [['Klassenarbeiten','punkte'],['Klausuren','punkte'],['Tests','punkte'],['Mündlich','note'],
     ['Praktische Note','note'],['Hausaufgaben','note'],['Referate / Präsentationen','note'],['Projekt','note'],['Heftführung','note']];
-  const APP_VERSION = '41';
+  const APP_VERSION = '42';
   /* ---------- Sport: Wertungstabellen (Zeit / Weite / Höhe → Note) ---------- */
   const SP_STUF = ['1','1-','1-2','2+','2','2-','2-3','3+','3','3-','3-4','4+','4','4-','4-5','5+','5','5-','5-6','6+'];
   const spBase = n => String(n).replace(/\s+\d+([.,]\d+)?\s*(kg|g)$/i, '').replace(/^\d+\s*m\s+(Hürden)$/i, '$1').trim();      // „Kugel 4 kg“ → „Kugel“, „110 m Hürden“ → „Hürden“
@@ -1471,6 +1477,60 @@
      Notenbuch – Darstellung
      ============================================================ */
   let solo = null;   // Einzelansicht {kid, sid}, nur für diese Sitzung
+  /* ---------- Kategorien per Festhalten + Ziehen umsortieren ---------- */
+  let katDrag = null, katDragJust = false;
+  function katDragInit(){
+    const main = $('buchMain');
+    main.addEventListener('pointerdown', e => {
+      const th = e.target.closest('th.cat[data-kat]'); if (!th || e.target.closest('button') || e.button > 0) return;
+      const k = aktKlasse(); if (!k || k.kats.length < 2) return;
+      const st = {k, cid: th.dataset.kat, th, x0: e.clientX, y0: e.clientY, id: e.pointerId, on: false, idx: null};
+      st.timer = setTimeout(() => {
+        st.on = true; katDrag = st;
+        try { th.setPointerCapture(st.id); } catch (er) {}
+        const wrap = th.closest('.tablewrap'); st.wrap = wrap;
+        st.bar = document.createElement('div'); st.bar.className = 'katdropbar'; wrap.appendChild(st.bar);
+        wrap.classList.add('katdragging'); th.classList.add('katdragsrc');
+        if (navigator.vibrate) try { navigator.vibrate(15); } catch (er) {}
+        katDragMove(e.clientX);
+      }, 350);
+      katDrag = st;
+    });
+    main.addEventListener('pointermove', e => {
+      const st = katDrag; if (!st || e.pointerId !== st.id) return;
+      if (!st.on){ if (Math.abs(e.clientX - st.x0) > 8 || Math.abs(e.clientY - st.y0) > 8){ clearTimeout(st.timer); katDrag = null; } return; }
+      e.preventDefault(); katDragMove(e.clientX);
+    });
+    const ende = e => {
+      const st = katDrag; if (!st || (e && e.pointerId !== st.id)) return;
+      clearTimeout(st.timer); katDrag = null;
+      if (!st.on) return;
+      katDragJust = true; setTimeout(() => { katDragJust = false; }, 400);
+      st.bar.remove(); st.wrap.classList.remove('katdragging'); st.th.classList.remove('katdragsrc');
+      if (!e || e.type === 'pointercancel' || st.idx == null) return;
+      const kats = st.k.kats, from = kats.findIndex(c => c.id === st.cid); if (from < 0) return;
+      let to = st.idx; if (to > from) to--;
+      if (to === from) return;
+      const [c] = kats.splice(from, 1); kats.splice(to, 0, c);
+      saveDB(); renderBuch();
+    };
+    main.addEventListener('pointerup', ende);
+    main.addEventListener('pointercancel', ende);
+  }
+  function katDragMove(x){
+    const st = katDrag; if (!st || !st.wrap) return;
+    const wr = st.wrap.getBoundingClientRect();
+    if (x < wr.left + 40) st.wrap.scrollLeft -= 14; else if (x > wr.right - 40) st.wrap.scrollLeft += 14;   // am Rand mitscrollen
+    const heads = [...st.wrap.querySelectorAll('th.cat[data-kat]')];
+    // Gruppe = Überschrift bis einschließlich Ø-Spalte; Zielposition zwischen den Gruppen
+    let idx = heads.length;
+    for (let i = 0; i < heads.length; i++){ const r = heads[i].getBoundingClientRect(); if (x < r.left + r.width / 2){ idx = i; break; } }
+    st.idx = idx;
+    const ref = idx < heads.length ? heads[idx].getBoundingClientRect().left : (() => { const last = st.wrap.querySelector('thead th.avgcol'); return last ? last.getBoundingClientRect().left : heads[heads.length - 1].getBoundingClientRect().right; })();
+    const tb = st.wrap.querySelector('table').getBoundingClientRect();
+    st.bar.style.left = (ref - wr.left + st.wrap.scrollLeft - 2) + 'px';
+    st.bar.style.height = Math.min(tb.height, st.wrap.scrollHeight) + 'px';
+  }
   // Ein-/Ausklappen von Kategorien – Ansichtseinstellung nur auf diesem Gerät
   let ZUMAP = {}; try { ZUMAP = JSON.parse(localStorage.getItem('notenbuch-zu') || '{}') || {}; } catch (e) { ZUMAP = {}; }
   const zuGet = id => !!ZUMAP[id];
@@ -1567,7 +1627,7 @@
     };
     h = h.replace('<div class="tablewrap">', '<style>' + KFARBEN.filter(x => x[2]).map(x => 'table.gb [data-kc="' + x[0] + '"]{--kb:' + x[2] + ';--kt:' + rgba(x[2], .055) + ';--kh:' + rgba(x[2], .12) + ';--kH:' + rgba(x[2], .2) + '}').join('') + '</style><div class="tablewrap">');
     k.kats.forEach(c => { const h0 = h.length;
-      h += '<th colspan="' + (width(c) + 1) + '" class="cat catstart" data-kat="' + c.id + '" title="Kategorie bearbeiten">' +
+      h += '<th colspan="' + (width(c) + 1) + '" class="cat catstart" data-kat="' + c.id + '" title="Antippen: Kategorie bearbeiten · Festhalten und ziehen: Kategorie nach links/rechts verschieben">' +
         (catCount(k, c) > 0 ? '<button type="button" class="catzu noprint" data-zutoggle="' + c.id + '" title="' + (zuGet(c.id) ? 'Ausklappen: alle ' + catCount(k, c) + ' Einträge zeigen' : 'Einklappen: nur den Schnitt zeigen') + '">' + (zuGet(c.id) ? '▸' : '▾') + '</button>' : '') +
         '<span class="cn">' + esc(c.name) + '</span>' + (zuGet(c.id) && catCount(k, c) > 0 ? '<span class="czn">' + catCount(k, c) + '</span>' : '') + '<span class="cw">' + num(wPct(k.kats, c), 1) + ' %</span>' +
         '<button type="button" class="catadd noprint" data-addkat="' + c.id + '" title="' + (isNoteKat(c) ? 'Neue Nummer / neue Noten' : isSportKat(c) ? 'Neuer Termin (weitere Spalte)' : 'Neue Arbeit / neuer Test') + '">+</button></th>';
@@ -1656,6 +1716,7 @@
     main.innerHTML = h;
     refreshDerived();
     initNameMove();
+    if (!katDragInit.done){ katDragInit(); katDragInit.done = true; }
   }
 
   /* ---------- Namensspalte stufenlos verschieben (Einstellung nur auf diesem Gerät) ---------- */
@@ -3512,6 +3573,7 @@
       return isNoteKat(c) ? openNummerWahl(k, c) : isSportKat(c) ? (c.sport && c.sport.multi ? openLeistung(k, null, null, c.id) : addSportEntry(k, c)) : openLeistung(k, null, null, c.id);
     }
     const cth = e.target.closest('th[data-kat]');
+    if (cth && katDragJust){ katDragJust = false; return; }
     if (cth && k) return openKategorie(k, k.kats.find(c => c.id === cth.dataset.kat));
     const ga = e.target.closest('[data-addgrp]');
     if (ga && k){ const [cid, nr] = ga.dataset.addgrp.split(':'); return startEntry(k, k.kats.find(c => c.id === cid), +nr); }
