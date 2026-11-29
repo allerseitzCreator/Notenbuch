@@ -243,6 +243,9 @@
     body.hl-print section[hidden]{display:block!important}
     body.hl-print section + section{break-before:page}
   }
+  .mvsteps{margin:6px 0 0 20px;padding:0;line-height:1.55}
+  .mvsteps li{margin:5px 0}
+  .mvsteps ul{margin:4px 0 0 18px;padding:0}
   .hintrow{color:var(--muted);text-align:left!important;padding:14px!important}
   .emptystate{text-align:center;padding:50px 20px;color:var(--muted)}
   .emptystate h2{color:var(--ink)}
@@ -736,7 +739,7 @@
 <li>Danach im Startmenü mit Rechtsklick › <b>An Taskleiste anheften</b>. Die App funktioniert auch offline; Updates kommen wie am Mac über den Hinweis <i>Jetzt aktualisieren</i>.</li>
 <li><b>Daten:</b> Sie liegen nur in dem Browser, mit dem die App installiert wurde (Edge und Chrome teilen keine Daten). Den Browser-Verlauf bzw. die Websitedaten dieser Seite daher nicht löschen.</li>
 <li><b>Daten vom Mac übernehmen:</b> am Mac <i>Sicherung speichern …</i>, die Datei z. B. über iCloud Drive, Dropbox, Google Drive, OneDrive oder einen USB-Stick auf den PC bringen und dort <i>Sicherung laden …</i>. Für den laufenden Abgleich aller Geräte eignet sich die <b>Synchronisierung über die NAS</b> – sie funktioniert in Edge und Chrome genauso.</li>
-<li><b>Downloads</b> (Sicherungen, PDF, CSV) landen im Ordner „Downloads“. Soll jedes Mal nach dem Speicherort gefragt werden: in den Browser-Einstellungen unter <i>Downloads</i> „Vor dem Herunterladen nach dem Speicherort fragen“ einschalten.</li>
+<li><b>Sicherungen</b> speicherst du mit <b>Speichern unter … (Ordner wählen)</b> direkt in den gewünschten Ordner (z. B. Dropbox, OneDrive); der Ordner wird gemerkt. PDF und CSV landen im Ordner „Downloads“ – soll jedes Mal gefragt werden: in den Browser-Einstellungen unter <i>Downloads</i> „Vor dem Herunterladen nach dem Speicherort fragen“ einschalten.</li>
 <li><b>Anmelden ohne Passwort:</b> Statt Touch ID kann – je nach Gerät – <b>Windows Hello</b> (Gesicht, Fingerabdruck, PIN) eingerichtet werden; sonst das Passwort verwenden.</li>
 <li>Kamera für Sitzplan-Fotos: Beim ersten Mal fragt der Browser nach der Erlaubnis; alternativ vorhandene Bilder laden.</li>
 </ul></details>
@@ -840,8 +843,11 @@
 <li><b>Synchronisierung …</b> (Seitenleiste) › <b>Cloud-Ordner – von Hand</b> › Clouddienst wählen: <b>iCloud Drive, Dropbox, Google Drive, OneDrive</b> oder ein anderer Dienst mit Ordner im Finder/Explorer bzw. in der Dateien-App. Unter „Einrichtung für …“ steht, welche App dafür einmalig installiert werden muss.</li>
 <li><b>Sicherung speichern …</b> erzeugt eine verschlüsselte Datei, die du im Cloud-Ordner ablegst (iPad: „In Dateien sichern“ › Dienst wählen). Der Clouddienst kann die Noten nicht lesen. Ein Hinweis erinnert an fällige Sicherungen.</li>
 <li><b>Sicherung laden …</b> auf dem anderen Gerät: die neueste Datei aus dem Cloud-Ordner wählen.</li>
+<li><b>Mac (Dock-App):</b> Die App speichert immer in „Downloads“ – den Ordner legt macOS fest, Safari-Einstellungen gelten für die Dock-App nicht. Abhilfe: in „Sicherung speichern“ bzw. „Synchronisierung“ auf <b>Automatisches Verschieben einrichten …</b> tippen. Die Anleitung dort richtet einmalig eine <b>Kurzbefehle-Automation</b> (macOS 26) bzw. eine <b>Automator-Ordneraktion</b> (ältere macOS) ein, die jede Sicherung sofort in den gewählten Ordner (z. B. iCloud Drive › Notenbuch_App) verschiebt.</li>
+<li><b>iPad:</b> „Teilen / In Dateien sichern“ › Ordner wählen (z. B. iCloud Drive › Notenbuch_App).</li>
+<li><b>Windows (Edge/Chrome):</b> <b>Speichern unter … (Ordner wählen)</b> – der Ordner wird fürs nächste Mal gemerkt.</li>
 <li><b>Synchronisierung (NAS):</b> automatischer Abgleich über eine Synology (WebDAV). Bei Konflikten fragt die App nach.</li>
-<li>Dateien aus der Dock-App landen im Ordner „Downloads“ des Mac.</li>
+<li>Dateien aus der Dock-App landen im Ordner „Downloads“ des Mac – Sicherungen lassen sich automatisch weiterverschieben (siehe oben).</li>
 </ul></details>
 </section>
 
@@ -1205,7 +1211,7 @@
     {id:uid(), name: 'Mündlich', w:1, typ:'note'}];
   const KAT_VORSCHLAEGE = [['Klassenarbeiten','punkte'],['Klausuren','punkte'],['Tests','punkte'],['Mündlich','note'],
     ['Praktische Note','note'],['Hausaufgaben','note'],['Referate / Präsentationen','note'],['Projekt','note'],['Heftführung','note']];
-  const APP_VERSION = '45';
+  const APP_VERSION = '46';
   /* ---------- Sport: Wertungstabellen (Zeit / Weite / Höhe → Note) ---------- */
   const SP_STUF = ['1','1-','1-2','2+','2','2-','2-3','3+','3','3-','3-4','4+','4','4-','4-5','5+','5','5-','5-6','6+'];
   const spBase = n => String(n).replace(/\s+\d+([.,]\d+)?\s*(kg|g)$/i, '').replace(/^\d+\s*m\s+(Hürden)$/i, '$1').trim();      // „Kugel 4 kg“ → „Kugel“, „110 m Hürden“ → „Hürden“
@@ -4547,11 +4553,27 @@
       try { text = JSON.stringify(enc ? await encFile(await payloadNow(), pw, meta) : Object.assign(meta, {notenbuch:DB, rechner:S, fotos: await fotoAll()})); }
       catch(err){ box.innerHTML = '<div class="warn">Die Sicherung konnte nicht erstellt werden.</div>'; return; }
       const name = backupName(), file = window.File ? new File([text], name, {type:'application/json'}) : null;
-      const shareOk = !!(file && navigator.canShare && navigator.canShare({files:[file]}));
+      const pickOk = typeof window.showSaveFilePicker === 'function';               // Edge/Chrome: echter „Speichern unter“-Dialog
+      const shareOk = !pickOk && !isMacDesktop() && !!(file && navigator.canShare && navigator.canShare({files:[file]}));   // iPad: „In Dateien sichern“
+      const mac = isMacDesktop() && !pickOk;
       box.innerHTML = '<div class="readybox"><b>✓ Sicherung bereit</b> – ' + esc(name) + (enc ? ' (verschlüsselt)' : '') +
-        (SY.folder ? '<div style="margin-top:6px">Im nächsten Fenster bitte diesen Ordner wählen: <b>📁 ' + esc(SY.folder) + '</b></div>' : '') + '<div class="row" style="margin-top:8px;flex-wrap:wrap">' +
+        (SY.folder && !mac ? '<div style="margin-top:6px">Im nächsten Fenster bitte diesen Ordner wählen: <b>📁 ' + esc(SY.folder) + '</b></div>' : '') +
+        (mac ? (SY.macMover
+            ? '<div style="margin-top:6px">Die Datei wird in „Downloads“ gespeichert und von deiner Automation sofort nach <b>📁 ' + esc(moverZiel()) + '</b> verschoben.</div>'
+            : '<div class="warn" style="margin-top:8px">Die Notenbuch-App im Dock speichert immer in den Ordner <b>„Downloads“</b> – das legt macOS fest, nicht die App. Damit die Sicherung automatisch in <b>📁 ' + esc(moverZiel()) + '</b> landet, einmalig das automatische Verschieben einrichten (2 Minuten).<div style="margin-top:6px"><button type="button" class="btn" id="bMover">Automatisches Verschieben einrichten …</button></div></div>')
+          : '') +
+        '<div class="row" style="margin-top:8px;flex-wrap:wrap">' +
+        (pickOk ? '<button type="button" class="btn primary" id="bPick">Speichern unter … (Ordner wählen)</button>' : '') +
         (shareOk ? '<button type="button" class="btn primary" id="bShare">Teilen / In Dateien sichern …</button>' : '') +
-        '<button type="button" class="btn' + (shareOk ? '' : ' primary') + '" id="bDl">Herunterladen</button></div></div>';
+        '<button type="button" class="btn' + (shareOk || pickOk ? '' : ' primary') + '" id="bDl">' + (mac ? 'Sicherung speichern' : 'Herunterladen') + '</button></div></div>';
+      if (dq('#bMover')) dq('#bMover').onclick = () => openMover(true);
+      if (pickOk) dq('#bPick').onclick = async () => {
+        try {
+          const h = await window.showSaveFilePicker({suggestedName:name, id:'notenbuch-sicherung', startIn:'documents', types:[{description:'Notenbuch-Sicherung', accept:{'application/json':['.json']}}]});
+          const w = await h.createWritable(); await w.write(text); await w.close();
+          done('Gespeichert im gewählten Ordner (der Ordner wird fürs nächste Mal gemerkt)');
+        } catch(err){ if (err && err.name !== 'AbortError') alert('Speichern nicht möglich – bitte „Herunterladen“ verwenden.'); }
+      };
       const done = t => { SY.meta.savedAt = Date.now(); saveSY(); renderSyncStatus(); if (DB.view === 'buch') renderBuch(); box.insertAdjacentHTML('beforeend', '<div class="hint" style="color:#2e9e4f">' + t + ' ✓</div>'); };
       if (shareOk) dq('#bShare').onclick = async () => {
         try { await navigator.share({files:[file], title:'Notenbuch-Sicherung'}); done('Gesichert'); }
@@ -4559,6 +4581,52 @@
       };
       dq('#bDl').onclick = () => { download(name, text, 'application/json'); done('Heruntergeladen'); };
     }
+  }
+  /* ---------- Mac: Sicherungen automatisch aus „Downloads“ in den Cloud-Ordner verschieben ---------- */
+  // Die Dock-App (Safari-Web-App) teilt keine Einstellungen mit Safari und lädt immer nach „Downloads“.
+  // Abhilfe auf dem Mac: eine Kurzbefehle-Automation (macOS 26) bzw. eine Automator-Ordneraktion (ältere macOS).
+  function isMacDesktop(){ return /Macintosh/.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1); }
+  function moverZiel(){
+    const f = (SY.folder || '').trim();
+    if (f) return f.replace(/\s*[>›»\/]\s*/g, ' › ');
+    return cloudName() + ' › Notenbuch';
+  }
+  const moverOrdner = () => { const t = moverZiel().split(' › '); return t[t.length - 1] || 'Notenbuch'; };
+  function openMover(fromBackup){
+    const z = esc(moverZiel()), o = esc(moverOrdner()), cl = esc(cloudName());
+    const html =
+      '<p style="margin-top:0">Die Notenbuch-App im Dock speichert Sicherungen immer in <b>„Downloads“</b>. Diese einmalige Einrichtung sorgt dafür, dass jede Datei <code>Notenbuch-Sicherung_….json</code> sofort nach <b>📁 ' + z + '</b> verschoben wird – auch künftig, ohne dass du etwas tun musst.</p>' +
+      '<div class="tabs" id="mvTabs" style="display:inline-flex;margin-bottom:10px"><button type="button" data-mv="kb" class="active">macOS 26 (Tahoe): Kurzbefehle</button><button type="button" data-mv="am">ältere macOS: Automator</button></div>' +
+      '<div class="hint" style="margin:0 0 8px">Welche Version du hast: Apfel-Menü › „Über diesen Mac“.</div>' +
+      '<div data-mvp="kb"><ol class="mvsteps">' +
+        '<li>Im <b>Finder</b> prüfen, dass der Ordner <b>' + z + '</b> existiert (sonst anlegen).</li>' +
+        '<li>App <b>Kurzbefehle</b> öffnen › links <b>Automation</b> › oben <b>+</b> (Neue Automation) › <b>Ordner</b>.</li>' +
+        '<li>Ordner: <b>Downloads</b> wählen · Haken bei <b>Hinzugefügt</b> und <b>Geändert</b> · <b>Sofort ausführen</b> · <b>Weiter</b> › <b>Neuer leerer Kurzbefehl</b>.</li>' +
+        '<li>Rechts im Suchfeld <i>Ordner</i> eintippen › Aktion <b>„Ordnerinhalt abrufen“</b> hinzufügen und als Ordner <b>Downloads</b> wählen.</li>' +
+        '<li>Suchfeld: <i>filtern</i> › <b>„Dateien filtern“</b> hinzufügen › Filter: <b>Name</b> <b>beginnt mit</b> <code>Notenbuch-Sicherung</code> · mit <b>+</b> eine zweite Bedingung: <b>Dateierweiterung</b> <b>ist</b> <code>json</code> (oben „Alle“ gelten).</li>' +
+        '<li>Suchfeld: <i>bewegen</i> › <b>„Datei bewegen“</b> hinzufügen › Ziel: <b>' + z + '</b> · <b>Ersetzen</b> einschalten.</li>' +
+        '<li>Fenster schließen – fertig. Falls macOS fragt, ob „Kurzbefehle“ auf Downloads bzw. ' + cl + ' zugreifen darf: <b>Erlauben</b>.</li>' +
+      '</ol></div>' +
+      '<div data-mvp="am" hidden><ol class="mvsteps">' +
+        '<li>Im <b>Finder</b> prüfen, dass der Ordner <b>' + z + '</b> existiert (sonst anlegen).</li>' +
+        '<li>App <b>Automator</b> öffnen › <b>Neues Dokument</b> › <b>Ordneraktion</b> › <b>Auswählen</b>.</li>' +
+        '<li>Oben bei „Ordneraktion empfängt Dateien und Ordner, die hinzugefügt werden zu“: <b>Andere …</b> › <b>Downloads</b>.</li>' +
+        '<li>Links im Suchfeld nacheinander suchen und nach rechts ziehen:<ul>' +
+          '<li><b>„Pause“</b> – 3 Sekunden</li>' +
+          '<li><b>„Angegebene Finder-Objekte abrufen“</b> › <b>Hinzufügen …</b> › Ordner <b>Downloads</b></li>' +
+          '<li><b>„Ordnerinhalte abrufen“</b></li>' +
+          '<li><b>„Finder-Objekte filtern“</b> – <b>Alle</b> folgenden: <b>Name</b> <b>beginnt mit</b> <code>Notenbuch-Sicherung</code> und <b>Dateierweiterung</b> <b>ist</b> <code>json</code></li>' +
+          '<li><b>„Finder-Objekte bewegen“</b> – Nach: <b>' + o + '</b> (in ' + cl + ') · <b>Vorhandene Dateien ersetzen</b> anhaken</li></ul></li>' +
+        '<li><b>Ablage › Sichern</b> unter dem Namen <i>Notenbuch-Sicherung verschieben</i>. Fertig.</li>' +
+        '<li>Falls nichts passiert: Rechtsklick auf den Ordner Downloads › <b>Dienste › Ordneraktionen konfigurieren …</b> › „Ordneraktionen aktivieren“ anhaken.</li>' +
+      '</ol></div>' +
+      '<div class="keybox" style="margin-top:10px"><b>Testen:</b> „Sicherung speichern …“ › Sicherung erstellen › <i>Sicherung speichern</i>. Nach wenigen Sekunden liegt die Datei in ' + z + ' und nicht mehr in Downloads.</div>' +
+      '<label class="chk" style="margin-top:12px"><input type="checkbox" id="mvDone"' + (SY.macMover ? ' checked' : '') + '> Ist eingerichtet und funktioniert – Hinweis nicht mehr anzeigen</label>';
+    openDialog('Sicherungen automatisch nach ' + moverOrdner() + ' verschieben (Mac)', html,
+      [{label:'Schließen', cls:'primary', onClick:() => { SY.macMover = dq('#mvDone').checked; saveSY(); if (fromBackup) setTimeout(openSicherung, 0); }}], true);
+    dlg.querySelector('#mvTabs').addEventListener('click', e => { const b = e.target.closest('[data-mv]'); if (!b) return;
+      dlg.querySelectorAll('#mvTabs button').forEach(x => x.classList.toggle('active', x === b));
+      dlg.querySelectorAll('[data-mvp]').forEach(x => x.hidden = x.dataset.mvp !== b.dataset.mv); });
   }
   function askPassword(title, hint){
     return new Promise(res => {
@@ -4694,6 +4762,7 @@
         Object.entries(CLOUDS).map(([k, c]) => '<option value="' + k + '"' + (cloudKey() === k ? ' selected' : '') + '>' + c.n + '</option>').join('') + '</select>' +
         '<div class="hint">Funktioniert mit jedem Dienst, der einen Ordner auf dem Gerät bzw. in der Dateien-App anlegt. Die Sicherungsdatei ist verschlüsselt – der Clouddienst kann die Noten nicht lesen.</div></div>' +
         folderBox('syFolder', 'Ablageordner (wird beim Speichern und Laden angezeigt):') +
+        (isMacDesktop() && typeof window.showSaveFilePicker !== 'function' ? '<div class="hint" style="margin-top:-4px">Mac: Die Dock-App speichert immer in „Downloads“. <button type="button" class="btn" id="syMover" style="margin-left:4px">Automatisches Verschieben in diesen Ordner einrichten …</button>' + (SY.macMover ? ' ✓ eingerichtet' : '') + '</div>' : '') +
         '<details class="help" id="syCloudHelp"><summary>Einrichtung für ' + cloudName() + '</summary><ul>' + cloudHelp(cloudKey(), !!(navigator.canShare && window.File)) + '</ul></details>' +
         '<div class="field"><label>Erinnerung an die Sicherung</label><select id="syRemind">' +
         [[1, 'täglich, wenn sich etwas geändert hat'], [3, 'alle 3 Tage'], [7, 'wöchentlich'], [0, 'nie']].map(o => '<option value="' + o[0] + '"' + (+SY.remind === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') +
@@ -4722,6 +4791,7 @@
       if (b) b.textContent = m === 'icloud' ? 'Speichern & Sicherung erstellen …' : m === 'nas' ? 'Speichern & synchronisieren' : 'Speichern';
     };
     dlg.querySelectorAll('input[name=syMode]').forEach(r => r.addEventListener('change', show)); show();
+    if (dq('#syMover')) dq('#syMover').onclick = () => { SY.folder = (dq('#syFolder').value || '').trim(); SY.cloud = dq('#syCloud').value; saveSY(); openMover(false); };
     dq('#syCloud').addEventListener('change', e => { const c = CLOUDS[e.target.value]; dq('#syFolder').placeholder = c.ph;
       dq('#syCloudHelp').innerHTML = '<summary>Einrichtung für ' + c.n + '</summary><ul>' + cloudHelp(e.target.value, !!(navigator.canShare && window.File)) + '</ul>'; dq('#syCloudHelp').open = true; });
     const readNas = () => ({url:dq('#nUrl').value.trim(), user:dq('#nUser').value.trim(), pass:dq('#nPass').value, syncpw:dq('#nSync').value, auto:dq('#nAuto').checked});
