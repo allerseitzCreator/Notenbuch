@@ -3,7 +3,7 @@
    Ist eine Verbindung da, wird immer die neueste Version von GitHub geladen.
    Die Noten selbst werden hier NICHT gespeichert – sie liegen im Browser-Speicher der App. */
 const CACHE = 'notenbuch-app-v41';
-const ASSETS = ['./', './index.html', './manifest.webmanifest', './notenbuch-icon2-180.png', './notenbuch-icon2-512.png', './notenbuch-icon2-1024.png'];
+const ASSETS = ['./', './index.html', './manifest.webmanifest', './notenbuch-icon2-180.png', './notenbuch-icon2-192.png', './notenbuch-icon2-512.png', './notenbuch-icon2-1024.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
