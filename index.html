@@ -248,6 +248,10 @@
   .mvsteps ul{margin:4px 0 0 18px;padding:0}
   .skvrow{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
   .skvrow select{flex:1;min-width:120px}
+  .skvpick{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+  .skvpick select{width:auto;flex:1;min-width:160px}
+  .skvmsg{flex-basis:100%;font-size:12.5px;color:#2e7d32;font-weight:600}
+  .skvmsg:empty{display:none}
   .hintrow{color:var(--muted);text-align:left!important;padding:14px!important}
   .emptystate{text-align:center;padding:50px 20px;color:var(--muted)}
   .emptystate h2{color:var(--ink)}
@@ -794,7 +798,7 @@
 <ol><li><b>Note direkt</b> eintippen (z. B. 2-, 2,5),</li>
 <li><b>Gesamtpunkte</b> – die Note kommt aus dem Notenschlüssel,</li>
 <li><b>Punkte je Aufgabe</b> – ein Eingabefenster mit allen Schüler·innen; Summe und Note werden berechnet. Ein Klick auf das Feld einer Person setzt den Cursor direkt in deren Aufgabe 1.</li></ol></li>
-<li>Den <b>Notenschlüssel</b> stellst du im Dialog der Arbeit ein (Sockel, Bestnote, linear oder nicht linear) – oder wählst dort eine gespeicherte <b>Schlüssel-Vorlage</b>.</li>
+<li>Den <b>Notenschlüssel</b> stellst du im Dialog der Arbeit ein (Sockel, Bestnote, linear oder nicht linear) – oder wählst dort bzw. im Eingabefenster mit den Punkten eine gespeicherte <b>Schlüssel-Vorlage</b> und tippst auf <b>Übernehmen</b>: Der Schlüssel der Arbeit wird geändert und alle Noten werden sofort aus den eingetragenen Punkten neu berechnet.</li>
 <li>Die Note steht groß im Feld, die Punkte klein darunter; das ganze Feld trägt die Notenfarbe (dunkelgrün = 1 … rot = 6; halbe Noten wie die bessere, z. B. 2,5 wie 2).</li>
 <li><b>Nicht mitgeschrieben:</b> „-“, „x“, „f“ oder „a“ (Attest) eintragen – zählt nicht zum Schnitt.</li>
 <li>Spaltenüberschrift antippen = Arbeit bearbeiten, Gewicht ändern oder löschen. <b>Enter</b> bzw. Pfeiltasten springen zur nächsten Person.</li>
@@ -1089,6 +1093,9 @@
   // Schlüssel-Vorlagen (z. B. „streng – Sockel 50 %“): alles außer der Gesamtpunktzahl
   const skvList = stufe => ((DB && DB.schluessel) || []).filter(v => v.stufe === stufe).sort((a, b) => a.name.localeCompare(b.name, 'de'));
   const skvKey = key => { const k = copy(key); delete k.total; return k; };
+  const skvPicker = (stufe, sel) => skvList(stufe).length ? '<div class="skvpick"><label for="skvP" style="margin:0">Schlüssel-Vorlage:</label><select id="skvP"><option value="">– wählen –</option>' +
+    skvList(stufe).map(v => '<option value="' + v.id + '"' + (v.id === sel ? ' selected' : '') + '>' + esc(v.name) + '</option>').join('') + '</select>' +
+    '<button type="button" class="btn primary" id="skvOk" disabled>Übernehmen</button><span class="skvmsg" id="skvMsg"></span></div>' : '';
   const skvApply = (target, v) => { const t = target.total; Object.keys(target).forEach(x => { if (x !== 'total') delete target[x]; }); Object.assign(target, copy(v.key)); target.total = t; return target; };
 
   function mLabel(v, skala){
@@ -1240,7 +1247,7 @@
     return 'gesamt';
   };
   const KAT_MODI = [['aufgaben', 'Punkte für die Aufgaben'], ['gesamt', 'Gesamtpunkte'], ['note', 'Note direkt eintippen']];
-  const APP_VERSION = '49';
+  const APP_VERSION = '50';
   /* ---------- Sport: Wertungstabellen (Zeit / Weite / Höhe → Note) ---------- */
   const SP_STUF = ['1','1-','1-2','2+','2','2-','2-3','3+','3','3-','3-4','4+','4','4-','4-5','5+','5','5-','5-6','6+'];
   const spBase = n => String(n).replace(/\s+\d+([.,]\d+)?\s*(kg|g)$/i, '').replace(/^\d+\s*m\s+(Hürden)$/i, '$1').trim();      // „Kugel 4 kg“ → „Kugel“, „110 m Hürden“ → „Hürden“
@@ -2858,13 +2865,22 @@
       const R = compute(k.stufe, d.key);
       box.innerHTML = '<div class="keybox"><div class="keysum">Notenschlüssel: ' + keySummary(k.stufe, d.key) + '</div>' +
         '<div class="keymini">' + R.rows.filter(r => !r.na && !r.fail).map(r => '<span><b>' + r.g.label + '</b> ab ' + num(r.from) + '</span>').join('') + '</div>' +
-        (skvList(k.stufe).length ? '<div class="row" style="flex-wrap:wrap;margin-bottom:6px"><label for="kSkv" style="margin:0">Schlüssel-Vorlage:</label><select id="kSkv" style="width:auto;flex:1;min-width:160px"><option value="">– wählen –</option>' +
-          skvList(k.stufe).map(v => '<option value="' + v.id + '"' + (v.id === skvGewaehlt ? ' selected' : '') + '>' + esc(v.name) + '</option>').join('') + '</select></div>' : '') +
+        skvPicker(k.stufe, skvGewaehlt) +
         '<div class="row" style="flex-wrap:wrap"><button type="button" class="btn" id="kFromR">Aktuellen Schlüssel aus dem Rechner übernehmen</button>' +
         '<button type="button" class="btn" id="kEdit">Im Rechner bearbeiten →</button></div></div>';
       dq('#kFromR').onclick = () => { const t = d.key.total; d.key = copy(S[k.stufe]); if (modus() === 'aufgaben' && aufgSum() > 0) d.key.total = aufgSum(); else if (!isNew) d.key.total = d.key.total || t; renderKey(); };
       dq('#kEdit').onclick = () => { if (commit() === false) return; dlg.close(); startLink(k, k.leistungen.find(x => x.id === d.id)); };
-      if (dq('#kSkv')) dq('#kSkv').onchange = e => { const v = DB.schluessel.find(x => x.id === e.target.value); if (!v) return; skvGewaehlt = v.id; skvApply(d.key, v); if (modus() === 'aufgaben' && aufgSum() > 0) d.key.total = aufgSum(); renderKey(); };
+      if (dq('#skvP')){
+        dq('#skvP').onchange = e => { dq('#skvOk').disabled = !e.target.value; dq('#skvMsg').textContent = ''; };
+        dq('#skvOk').onclick = () => {
+          const v = DB.schluessel.find(x => x.id === dq('#skvP').value); if (!v) return;
+          skvGewaehlt = v.id; skvApply(d.key, v); if (modus() === 'aufgaben' && aufgSum() > 0) d.key.total = aufgSum();
+          let msg = '✓ „' + v.name + '“ übernommen';
+          if (!isNew && l){ l.key = copy(d.key); keyCache.delete(l.id); saveDB(); refreshDerived(); msg += ' – Noten in der Tabelle neu berechnet'; }
+          else msg += ' – gilt ab dem Speichern';
+          renderKey(); if (dq('#skvMsg')) dq('#skvMsg').textContent = msg;
+        };
+      }
     };
     const buttons = [];
     if (!isNew) buttons.push({label:'Löschen', cls:'danger', onClick:() => {
@@ -2900,13 +2916,14 @@
   /* ---------- Eingabefenster: Gesamtpunkte bzw. Aufgabenpunkte für alle Schüler·innen ---------- */
   function openPunkte(k, l, sid){
     const auf = modusOf(l) === 'aufgaben';
-    const R = compute(k.stufe, l.key), kurs = k.stufe === 'kurs';
+    let R = compute(k.stufe, l.key); const kurs = k.stufe === 'kurs';
     const T = auf ? l.aufgaben : [{id:'_', name:'Punkte', max:R.total}];
+    const keyHtml = () => '<div class="keysum">Notenschlüssel: ' + keySummary(k.stufe, l.key) + '</div>' +
+      '<div class="keymini" style="margin-bottom:0">' + R.rows.filter(r => !r.na && !r.fail).map(r => '<span><b>' + r.g.label + '</b> ab ' + num(r.from) + '</span>').join('') + '</div>';
     const draft = {};
     k.schueler.forEach(s => { draft[s.id] = auf ? copy((l.ap || {})[s.id] || {}) : (l.werte[s.id] != null ? {_: l.werte[s.id]} : {}); });
     if (!k.schueler.length){ alert('Diese Klasse hat noch keine Schüler·innen.'); return; }
-    let h = '<div class="keybox" style="margin-bottom:10px"><div class="keysum">Notenschlüssel: ' + keySummary(k.stufe, l.key) + '</div>' +
-      '<div class="keymini" style="margin-bottom:0">' + R.rows.filter(r => !r.na && !r.fail).map(r => '<span><b>' + r.g.label + '</b> ab ' + num(r.from) + '</span>').join('') + '</div></div>' +
+    let h = '<div class="keybox" style="margin-bottom:10px"><div id="pKey">' + keyHtml() + '</div>' + skvPicker(k.stufe) + '</div>' +
       '<div class="aout" id="pSum"></div><div class="tablewrap" style="max-height:52vh"><table class="key atab ptab"><thead><tr><th class="anr">Nr.</th><th style="text-align:left">Name</th>' +
       T.map(t => '<th>' + esc(t.name) + '<small>max. ' + num(+t.max || 0) + '</small></th>').join('') +
       (auf ? '<th>Summe</th>' : '') + '<th>%</th><th>' + (kurs ? 'VP' : 'Note') + '</th></tr></thead><tbody>';
@@ -2988,6 +3005,16 @@
       const next = tb.querySelector('.pp[data-ri="' + (+t.dataset.ri + (e.key === 'ArrowUp' ? -1 : 1)) + '"][data-tid="' + t.dataset.tid + '"]');
       if (next){ next.focus(); next.select(); }
     });
+    // Schlüssel-Vorlage übernehmen: Schlüssel der Arbeit ändern, Noten sofort neu berechnen
+    if (dq('#skvP')){
+      dq('#skvP').onchange = e => { dq('#skvOk').disabled = !e.target.value; dq('#skvMsg').textContent = ''; };
+      dq('#skvOk').onclick = () => {
+        const v = DB.schluessel.find(x => x.id === dq('#skvP').value); if (!v) return;
+        skvApply(l.key, v); keyCache.delete(l.id); saveDB();
+        R = compute(k.stufe, l.key); dq('#pKey').innerHTML = keyHtml(); upd(); refreshDerived();
+        dq('#skvMsg').textContent = '✓ „' + v.name + '“ übernommen – Noten neu berechnet';
+      };
+    }
     // Name in der Liste anklicken → Cursor in Aufgabe 1 dieser Person
     tb.addEventListener('click', e => {
       const n = e.target.closest('[data-psid]'); if (!n) return;
