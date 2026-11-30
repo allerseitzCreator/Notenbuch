@@ -1282,7 +1282,7 @@
     return 'gesamt';
   };
   const KAT_MODI = [['aufgaben', 'Punkte für die Aufgaben'], ['gesamt', 'Gesamtpunkte'], ['note', 'Note direkt eintippen']];
-  const APP_VERSION = '54';
+  const APP_VERSION = '55';
   /* ---------- Sport: Wertungstabellen (Zeit / Weite / Höhe → Note) ---------- */
   const SP_STUF = ['1','1-','1-2','2+','2','2-','2-3','3+','3','3-','3-4','4+','4','4-','4-5','5+','5','5-','5-6','6+'];
   const spBase = n => String(n).replace(/\s+\d+([.,]\d+)?\s*(kg|g)$/i, '').replace(/^\d+\s*m\s+(Hürden)$/i, '$1').trim();      // „Kugel 4 kg“ → „Kugel“, „110 m Hürden“ → „Hürden“
@@ -5021,7 +5021,8 @@
     const html =
       '<p style="margin-top:0">Die Notenbuch-App im Dock speichert Sicherungen immer in <b>„Downloads“</b>. Diese einmalige Einrichtung sorgt dafür, dass jede Datei <code>Notenbuch-Sicherung_….json</code> sofort nach <b>📁 ' + z + '</b> verschoben wird – auch künftig, ohne dass du etwas tun musst.</p>' +
       '<div class="tabs" id="mvTabs" style="display:inline-flex;margin-bottom:10px"><button type="button" data-mv="kb" class="active">macOS 26 (Tahoe): Kurzbefehle</button><button type="button" data-mv="am">ältere macOS: Automator</button></div>' +
-      '<div class="hint" style="margin:0 0 8px">Welche Version du hast: Apfel-Menü › „Über diesen Mac“.</div>' +
+      '<div class="hint" style="margin:0 0 8px">Welche Version du hast: Apfel-Menü › „Über diesen Mac“.</div' +
+      '<div class="hint" style="margin:0 0 8px">Heißt eine Aktion bei dir etwas anders: im Suchfeld nur das <i>Stichwort</i> eintippen (z. B. „Ordnerinhalt“, „filtern“, „wiederholen“, „bewegen“) und die passende Aktion nehmen.</div>' +
       '<div data-mvp="kb">' +
         '<div class="keybox" style="margin-bottom:8px"><b>Warum es früher Fehlermeldungen gab:</b> Der Kurzbefehl startet bei <i>jeder</i> neuen Datei in Downloads. War keine Notenbuch-Sicherung dabei, hatte „Datei bewegen“ nichts zu tun und meldete einen Fehler. Außerdem kann ein Kurzbefehl, der automatisch läuft, nicht nach Zugriffsrechten fragen. Deshalb jetzt: <b>erst den Kurzbefehl bauen und einmal von Hand starten</b> (Rechte erteilen), <b>dann</b> die Automation anlegen.</div>' +
         '<p style="margin:6px 0 2px"><b>Vorbereitung</b></p><ol class="mvsteps">' +
@@ -5029,9 +5030,9 @@
         '<li>Alte, fehlerhafte Versuche löschen: App <b>Kurzbefehle</b> › links <b>Automation</b> › alte Ordner-Automation mit Rechtsklick › <b>Löschen</b>.</li></ol>' +
         '<p style="margin:10px 0 2px"><b>Teil A – Kurzbefehl bauen</b></p><ol class="mvsteps">' +
         '<li>In <b>Kurzbefehle</b> links <b>Alle Kurzbefehle</b> › oben <b>+</b>. Oben den Namen <b>Notenbuch-Sicherung verschieben</b> eintragen.</li>' +
-        '<li>Rechts in der Suche <i>Ordnerinhalt</i> tippen › <b>„Ordnerinhalt abrufen“</b> doppelklicken. Im Baustein auf das blaue <b>Ordner</b> klicken › <b>Downloads</b> wählen. „Rekursiv“ bleibt aus.</li>' +
+        '<li>Rechts in der Suche <i>Ordnerinhalt</i> tippen › <b>„Ordnerinhalt laden“</b> doppelklicken. Im Baustein auf das blaue <b>Ordner</b> klicken › <b>Downloads</b> wählen. „Rekursiv“ bleibt aus.</li>' +
         '<li>Suche: <i>Dateien filtern</i> › <b>„Dateien filtern“</b> doppelklicken. Er nimmt automatisch den Ordnerinhalt. Auf <b>Filter hinzufügen</b> klicken › <b>Name</b> · <b>beginnt mit</b> · <code>Notenbuch-Sicherung</code>. Mit <b>+</b> zweite Bedingung: <b>Dateierweiterung</b> · <b>ist</b> · <code>json</code>. Oben muss <b>„Alle“</b> stehen (nicht „Beliebige“).</li>' +
-        '<li>Suche: <i>wiederholen</i> › <b>„Mit jedem wiederholen“</b> doppelklicken (es muss „mit jedem“ sein). Dort muss <b>Dateien</b> bzw. <b>Gefilterte Dateien</b> stehen. <i>Diese Schleife verhindert die Fehlermeldung: Ist keine Sicherung da, passiert einfach nichts.</i></li>' +
+        '<li>Suche: <i>wiederholen</i> › die Aktion <b>„Mit jedem wiederholen“</b> doppelklicken (es muss die mit „jedem“ sein, nicht „Wiederholen“ mit einer Anzahl). Dort muss <b>Dateien</b> bzw. <b>Gefilterte Dateien</b> stehen. <i>Diese Schleife verhindert die Fehlermeldung: Ist keine Sicherung da, passiert einfach nichts.</i></li>' +
         '<li>Suche: <i>Datei bewegen</i> › <b>„Datei bewegen“</b> <b>zwischen</b> „Wiederholen“ und „Wiederholung beenden“ ziehen. Bei „Datei“ muss <b>Wiederholungsobjekt</b> stehen (sonst draufklicken und es auswählen). Auf <b>Ziel</b> klicken › <b>' + z + '</b> wählen. Den Pfeil <b>˅</b> im Baustein aufklappen und <b>Ersetzen</b> bzw. „Überschreiben, falls vorhanden“ einschalten.</li>' +
         '<li><b>Testen:</b> im Notenbuch eine Sicherung speichern (landet in Downloads), dann im Kurzbefehl oben auf <b>▶</b>. Jede Frage nach Zugriff mit <b>Immer erlauben</b> beantworten. Die Datei muss jetzt in ' + z + ' liegen.</li></ol>' +
         '<p style="margin:10px 0 2px"><b>Teil B – automatisch starten lassen</b></p><ol class="mvsteps">' +
