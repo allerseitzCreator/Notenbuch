@@ -871,7 +871,7 @@
 <li><b>Synchronisierung …</b> (Seitenleiste) › <b>Cloud-Ordner – von Hand</b> › Clouddienst wählen: <b>iCloud Drive, Dropbox, Google Drive, OneDrive</b> oder ein anderer Dienst mit Ordner im Finder/Explorer bzw. in der Dateien-App. Unter „Einrichtung für …“ steht, welche App dafür einmalig installiert werden muss.</li>
 <li><b>Sicherung speichern …</b> erzeugt eine verschlüsselte Datei, die du im Cloud-Ordner ablegst (iPad: „In Dateien sichern“ › Dienst wählen). Der Clouddienst kann die Noten nicht lesen. Ein Hinweis erinnert an fällige Sicherungen.</li>
 <li><b>Sicherung laden …</b> auf dem anderen Gerät: die neueste Datei aus dem Cloud-Ordner wählen.</li>
-<li><b>Mac (Dock-App):</b> Die App speichert immer in „Downloads“ – den Ordner legt macOS fest, Safari-Einstellungen gelten für die Dock-App nicht. Abhilfe: in „Sicherung speichern“ bzw. „Synchronisierung“ auf <b>Automatisches Verschieben einrichten …</b> tippen. Die Anleitung dort richtet einmalig eine <b>Kurzbefehle-Automation</b> (macOS 26) bzw. eine <b>Automator-Ordneraktion</b> (ältere macOS) ein, die jede Sicherung sofort in den gewählten Ordner (z. B. iCloud Drive › Notenbuch_App) verschiebt. Wichtig bei Kurzbefehlen: zuerst den Kurzbefehl mit der Aktion <b>„Mit jedem wiederholen“</b> bauen und <b>einmal von Hand starten</b> (Zugriff „Immer erlauben“), erst danach die Ordner-Automation anlegen und diesen Kurzbefehl auswählen – sonst gibt es Fehlermeldungen.</li>
+<li><b>Mac (Dock-App):</b> Die App speichert immer in „Downloads“ – den Ordner legt macOS fest, Safari-Einstellungen gelten für die Dock-App nicht. Abhilfe: in „Sicherung speichern“ bzw. „Synchronisierung“ auf <b>Automatisches Verschieben einrichten …</b> tippen. Die Anleitung dort richtet einmalig eine <b>Kurzbefehle-Automation</b> (macOS 26) bzw. eine <b>Automator-Ordneraktion</b> (ältere macOS) ein, die jede Sicherung sofort in den gewählten Ordner (z. B. iCloud Drive › Notenbuch_App) verschiebt. Alle Dateien der App beginnen mit <b>„Notenbuch-“</b> (Sicherung, Statistik, Auswertung, CSV-Exporte) – mit dem Filter „Name beginnt mit Notenbuch-“ werden alle zusammen verschoben. Wichtig bei Kurzbefehlen: zuerst den Kurzbefehl mit der Aktion <b>„Mit jedem wiederholen“</b> bauen und <b>einmal von Hand starten</b> (Zugriff „Immer erlauben“), erst danach die Ordner-Automation anlegen und diesen Kurzbefehl auswählen – sonst gibt es Fehlermeldungen.</li>
 <li><b>iPad:</b> „Teilen / In Dateien sichern“ › Ordner wählen (z. B. iCloud Drive › Notenbuch_App).</li>
 <li><b>Edge/Chrome (Windows und Mac):</b> Beim ersten Mal <b>Ordner wählen &amp; speichern …</b> – die App <b>merkt sich den Ordner</b>. Danach speichert <b>In 📁 … speichern</b> direkt dort (ohne Downloads), und <b>Sicherung laden</b> holt automatisch die <b>neueste</b> Sicherung aus diesem Ordner. Ändern: „Anderen Ordner wählen …“ bzw. in „Synchronisierung“. Ggf. fragt der Browser einmal pro Sitzung nach der Erlaubnis.</li>
 <li><b>Safari (Mac-Dock-App, iPad)</b> kann sich keinen Ordner merken – Apple stellt diese Funktion für Webseiten nicht bereit. Mac: automatisches Verschieben einrichten (siehe oben) oder die App in Chrome/Edge installieren; iPad: „In Dateien sichern“.</li>
@@ -1282,7 +1282,7 @@
     return 'gesamt';
   };
   const KAT_MODI = [['aufgaben', 'Punkte für die Aufgaben'], ['gesamt', 'Gesamtpunkte'], ['note', 'Note direkt eintippen']];
-  const APP_VERSION = '56';
+  const APP_VERSION = '57';
   /* ---------- Sport: Wertungstabellen (Zeit / Weite / Höhe → Note) ---------- */
   const SP_STUF = ['1','1-','1-2','2+','2','2-','2-3','3+','3','3-','3-4','4+','4','4-','4-5','5+','5','5-','5-6','6+'];
   const spBase = n => String(n).replace(/\s+\d+([.,]\d+)?\s*(kg|g)$/i, '').replace(/^\d+\s*m\s+(Hürden)$/i, '$1').trim();      // „Kugel 4 kg“ → „Kugel“, „110 m Hürden“ → „Hürden“
@@ -2691,7 +2691,7 @@
       list + '<div id="spDetail"></div>',
       [{label:'Importieren & ersetzen …', cls:'primary', onClick:() => { spImport(true); return false; }},
        {label:'Ergänzen …', onClick:() => { spImport(false); return false; }},
-       {label:'Als CSV exportieren', onClick:() => { if (!DB.sport.length) return false; download('Sport-Wertungstabellen.csv', spCsv(), 'text/csv;charset=utf-8'); return false; }},
+       {label:'Als CSV exportieren', onClick:() => { if (!DB.sport.length) return false; download('Notenbuch-Sport-Wertungstabellen.csv', spCsv(), 'text/csv;charset=utf-8'); return false; }},
        {label:'Alle löschen', cls:'danger', onClick:() => { if (!DB.sport.length || !confirm('Alle ' + DB.sport.length + ' Wertungstabellen löschen? Bereits eingetragene Sportnoten können dann nicht mehr berechnet werden.')) return false; DB.sport = []; saveDB(); renderBuch(); setTimeout(openSport, 0); }},
        {label:'Schließen'}], true);
     dlg.querySelector('.dlgbody').addEventListener('click', e => {
@@ -3181,7 +3181,7 @@
       D.pts ? [r.ok ? num(r.pts) : (r.skip ? '-' : ''), r.ok ? pct(r.pts, D.R.total) : ''] : [],
       [r.ok ? r.g.label : (r.skip ? 'nicht mitgeschrieben' : '')])));
     }
-    download('auswertung_' + (k.name + '_' + l.name).replace(/[^\wäöüÄÖÜß-]+/g, '_') + einzelSuffix() + '.csv', '﻿' + L.join('\r\n'), 'text/csv;charset=utf-8');
+    download('Notenbuch-Auswertung_' + (k.name + '_' + l.name).replace(/[^\wäöüÄÖÜß-]+/g, '_') + einzelSuffix() + '.csv', '﻿' + L.join('\r\n'), 'text/csv;charset=utf-8');
   }
 
   // Angewandter Notenschlüssel: beste Note links (wie bei der Punkteverteilung)
@@ -3416,7 +3416,7 @@
       s = ns; W = PW / s;
     }
     P = PdfPage(s, M, M); drawAusw(P, k, l, D, W);
-    const fname = ('Auswertung_' + k.name + '_' + l.name).replace(/[^\wäöüÄÖÜß-]+/g, '_') + einzelSuffix() + '.pdf';
+    const fname = ('Notenbuch-Auswertung_' + k.name + '_' + l.name).replace(/[^\wäöüÄÖÜß-]+/g, '_') + einzelSuffix() + '.pdf';
     download(fname, pdfBytes(P.ops), 'application/pdf');
   }
 
@@ -3598,7 +3598,7 @@
       p.text(0, PH + 14, 'Statistik ' + klName(k) + (anon ? ' (anonymisiert)' : '') + ' · Notenbuch - created by Markus Seitz', 6, {color:MUT});
       p.text(W, PH + 14, 'Seite ' + (i + 1) + ' von ' + pages.length, 6, {align:'right', color:MUT});
     });
-    const fname = ('Statistik_' + k.name + (k.fach ? '_' + k.fach : '') + '_' + kn).replace(/[^\wäöüÄÖÜß-]+/g, '_') + (anon ? '_anonymisiert' : '') + '.pdf';
+    const fname = ('Notenbuch-Statistik_' + k.name + (k.fach ? '_' + k.fach : '') + '_' + kn).replace(/[^\wäöüÄÖÜß-]+/g, '_') + (anon ? '_anonymisiert' : '') + '.pdf';
     download(fname, pdfDoc(pages.map(p => p.ops)), 'application/pdf');
   }
 
@@ -3781,7 +3781,7 @@
       row.push(zd.hj.avg == null ? '' : num(zd.hj.avg, 2), zd.hj.lbl, st.total == null ? '' : num(st.total, 2), zd.end.lbl);
       lines.push(row.map(csvCell).join(';'));
     });
-    download('notenbuch_' + k.name.replace(/[^\wäöüÄÖÜß-]+/g, '_') + '.csv', '﻿' + lines.join('\r\n'), 'text/csv;charset=utf-8');
+    download('Notenbuch-Klasse_' + k.name.replace(/[^\wäöüÄÖÜß-]+/g, '_') + '.csv', '﻿' + lines.join('\r\n'), 'text/csv;charset=utf-8');
   }
 
   /* ---------- Ereignisse Notenbuch ---------- */
@@ -4249,7 +4249,7 @@
         rows.forEach((o, i) => lines.push([i + 1, o.r.name].concat(A.tasks.map(t => o.r.p[t.id] ?? ''), [o.any ? num(o.sum) : '', o.any ? num(o.sum / R.total * 100, 1) : '', o.g ? o.g.label : '']).map(csvCell).join(';')));
         lines.push(['', 'Ø Punkte'].concat(tasks.map(s => s.avg != null ? num(s.avg, 2) : '')).map(csvCell).join(';'));
         lines.push(['', 'Lösungsquote %'].concat(tasks.map(s => s.q != null ? num(s.q * 100, 1) : '')).map(csvCell).join(';'));
-        download('aufgabenauswertung.csv', '﻿' + lines.join('\r\n'), 'text/csv;charset=utf-8');
+        download('Notenbuch-Aufgabenauswertung.csv', '﻿' + lines.join('\r\n'), 'text/csv;charset=utf-8');
         return;
       }
       else if (a === 'toBuch'){
@@ -4324,7 +4324,7 @@
     const R = window.__R, kurs = R.stufe === 'kurs';
     const lines = [(kurs ? 'VP;Note' : 'Note') + ';Prozent ab;Punkte von;Punkte bis'];
     R.rows.forEach(r => lines.push((kurs ? r.g.label + ';' + r.g.note : r.g.label) + ';' + num(r.pct, 1) + ';' + (r.na ? '' : num(r.from)) + ';' + (r.na ? '' : num(r.to))));
-    download('notenschluessel_' + R.stufe + '.csv', '﻿' + lines.join('\r\n'), 'text/csv;charset=utf-8');
+    download('Notenbuch-Notenschluessel_' + R.stufe + '.csv', '﻿' + lines.join('\r\n'), 'text/csv;charset=utf-8');
   });
   $('toBuch').addEventListener('click', () => {
     let k = aktKlasse();
@@ -5019,7 +5019,7 @@
   function openMover(fromBackup){
     const z = esc(moverZiel()), o = esc(moverOrdner()), cl = esc(cloudName());
     const html =
-      '<p style="margin-top:0">Die Notenbuch-App im Dock speichert Sicherungen immer in <b>„Downloads“</b>. Diese einmalige Einrichtung sorgt dafür, dass jede Datei <code>Notenbuch-Sicherung_….json</code> sofort nach <b>📁 ' + z + '</b> verschoben wird – auch künftig, ohne dass du etwas tun musst.</p>' +
+      '<p style="margin-top:0">Die Notenbuch-App im Dock speichert Sicherungen immer in <b>„Downloads“</b>. Diese einmalige Einrichtung sorgt dafür, dass jede Datei des Notenbuchs – Sicherungen (<code>Notenbuch-Sicherung_….json</code>), aber auch Statistik, Auswertungen und CSV-Exporte (alle beginnen mit <code>Notenbuch-</code>) – sofort nach <b>📁 ' + z + '</b> verschoben wird – auch künftig, ohne dass du etwas tun musst.</p>' +
       '<div class="tabs" id="mvTabs" style="display:inline-flex;margin-bottom:10px"><button type="button" data-mv="kb" class="active">macOS 26 (Tahoe): Kurzbefehle</button><button type="button" data-mv="am">ältere macOS: Automator</button></div>' +
       '<div class="hint" style="margin:0 0 8px">Welche Version du hast: Apfel-Menü › „Über diesen Mac“.</div>' +
       '<div class="hint" style="margin:0 0 8px">Heißt eine Aktion bei dir etwas anders: im Suchfeld nur das <i>Stichwort</i> eintippen (z. B. „Ordnerinhalt“, „filtern“, „wiederholen“, „bewegen“) und die passende Aktion nehmen.</div>' +
@@ -5031,7 +5031,7 @@
         '<p style="margin:10px 0 2px"><b>Teil A – Kurzbefehl bauen</b></p><ol class="mvsteps">' +
         '<li>In <b>Kurzbefehle</b> links <b>Alle Kurzbefehle</b> › oben <b>+</b>. Oben den Namen <b>Notenbuch-Sicherung verschieben</b> eintragen.</li>' +
         '<li>Rechts in der Suche <i>Ordnerinhalt</i> tippen › <b>„Ordnerinhalt laden“</b> doppelklicken. Im Baustein auf das blaue <b>Ordner</b> klicken › <b>Downloads</b> wählen. „Rekursiv“ bleibt aus.</li>' +
-        '<li>Suche: <i>Dateien filtern</i> › <b>„Dateien filtern“</b> doppelklicken. Er nimmt automatisch den Ordnerinhalt. Auf <b>Filter hinzufügen</b> klicken › <b>Name</b> · <b>beginnt mit</b> · <code>Notenbuch-Sicherung</code>. Mit <b>+</b> zweite Bedingung: <b>Suffix</b> (je nach Version auch „Dateierweiterung“) · <b>ist</b> · <code>json</code>. Oben muss <b>„Alle“</b> stehen (nicht „Beliebige“).</li>' +
+        '<li>Suche: <i>Dateien filtern</i> › <b>„Dateien filtern“</b> doppelklicken. Er nimmt automatisch den Ordnerinhalt. Auf <b>Filter hinzufügen</b> klicken › <b>Name</b> · <b>beginnt mit</b> · <code>Notenbuch-</code> (mit Bindestrich – erfasst Sicherungen, Statistik, Auswertungen und CSV-Exporte). Mit <b>+</b> zweite Bedingung: <b>Suffix</b> (je nach Version auch „Dateierweiterung“) · <b>ist nicht</b> · <code>download</code> (so werden halb geladene Dateien nicht angefasst). Oben muss <b>„Alle“</b> stehen (nicht „Beliebige“). <i>Nur Sicherungen verschieben?</i> Dann stattdessen <code>Notenbuch-Sicherung</code> und Suffix <b>ist</b> <code>json</code>.</li>' +
         '<li>Suche: <i>wiederholen</i> › die Aktion <b>„Mit jedem wiederholen“</b> doppelklicken (es muss die mit „jedem“ sein, nicht „Wiederholen“ mit einer Anzahl). Dort muss <b>Dateien</b> bzw. <b>Gefilterte Dateien</b> stehen. <i>Diese Schleife verhindert die Fehlermeldung: Ist keine Sicherung da, passiert einfach nichts.</i></li>' +
         '<li>Suche: <i>Datei bewegen</i> › <b>„Datei bewegen“</b> <b>zwischen</b> „Wiederholen“ und „Wiederholung beenden“ ziehen. Bei „Datei“ muss <b>Wiederholungsobjekt</b> stehen (sonst draufklicken und es auswählen). Auf <b>Ziel</b> klicken › <b>' + z + '</b> wählen. Den Pfeil <b>˅</b> im Baustein aufklappen und <b>Ersetzen</b> bzw. „Überschreiben, falls vorhanden“ einschalten.</li>' +
         '<li><b>Testen:</b> im Notenbuch eine Sicherung speichern (landet in Downloads), dann im Kurzbefehl oben auf <b>▶</b>. Jede Frage nach Zugriff mit <b>Immer erlauben</b> beantworten. Die Datei muss jetzt in ' + z + ' liegen.</li></ol>' +
@@ -5050,7 +5050,7 @@
           '<li><b>„Pause“</b> – 3 Sekunden</li>' +
           '<li><b>„Angegebene Finder-Objekte abrufen“</b> › <b>Hinzufügen …</b> › Ordner <b>Downloads</b></li>' +
           '<li><b>„Ordnerinhalte abrufen“</b></li>' +
-          '<li><b>„Finder-Objekte filtern“</b> – <b>Alle</b> folgenden: <b>Name</b> <b>beginnt mit</b> <code>Notenbuch-Sicherung</code> und <b>Dateierweiterung</b> <b>ist</b> <code>json</code></li>' +
+          '<li><b>„Finder-Objekte filtern“</b> – <b>Alle</b> folgenden: <b>Name</b> <b>beginnt mit</b> <code>Notenbuch-</code> und <b>Dateierweiterung</b> <b>ist nicht</b> <code>download</code> (nur Sicherungen: <code>Notenbuch-Sicherung</code> und Dateierweiterung <b>ist</b> <code>json</code>)</li>' +
           '<li><b>„Finder-Objekte bewegen“</b> – Nach: <b>' + o + '</b> (in ' + cl + ') · <b>Vorhandene Dateien ersetzen</b> anhaken</li></ul></li>' +
         '<li><b>Ablage › Sichern</b> unter dem Namen <i>Notenbuch-Sicherung verschieben</i>. Fertig.</li>' +
         '<li>Falls nichts passiert: Rechtsklick auf den Ordner Downloads › <b>Dienste › Ordneraktionen konfigurieren …</b> › „Ordneraktionen aktivieren“ anhaken.</li>' +
