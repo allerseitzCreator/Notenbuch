@@ -827,6 +827,7 @@
 <li><b>📊 Statistik</b> (Knopfleiste über der Tabelle) erstellt ein <b>PDF über alle Klassenarbeiten</b> der Klasse. Auswählen, welche Kategorien hinein sollen (vorausgewählt: Klassenarbeiten/Klausuren; mündliche Noten sind nicht dabei), und ob <b>mit Klarnamen</b> oder <b>anonymisiert</b>.</li>
 <li>Inhalt: <b>Übersicht</b> aller Arbeiten als Zahlentabelle (Datum, Teilnehmende, Schnitt, Anzahl unter 4 bzw. 05 VP und Anzahl je Note – Tendenzen wie 2+, 2, 2– zusammengefasst; in der Kursstufe je Notenpunkt), <b>Notenverteilung im Vergleich</b> als Balken, je Arbeit ein <b>Balkendiagramm mit Zahlentabelle</b> (Anzahl und Anteil je Note) sowie die <b>Ergebnisse je Schüler·in</b> mit ungewichtetem Schnitt.</li>
 <li><b>Anonymisiert</b> stehen statt der Namen „Schüler·in 01, 02 …“; die Nummern werden bei jedem Herunterladen neu und zufällig vergeben, also nicht in der Reihenfolge der Klassenliste. Die Auswahl wird auf dem Gerät gemerkt.</li>
+<li>Dateiname: z. B. <code>Notenbuch_10b_Statistik.pdf</code> (anonymisiert: <code>Notenbuch_10b_Statistik_anonymisiert.pdf</code>).</li>
 </ul></details>
 
 <details><summary>10. Schnitte, 1. Halbjahr &amp; Endnote</summary>
@@ -855,7 +856,7 @@
 
 <details><summary>13. Ansicht &amp; Drucken</summary>
 <ul>
-<li><b>Drucken</b> druckt die aktuelle Tabelle (in der Einzelansicht nur diese Person). <b>CSV</b> exportiert die Klasse mit allen Schnitten, 1. HJ und Endnote.</li>
+<li><b>Drucken</b> druckt die aktuelle Tabelle (in der Einzelansicht nur diese Person). <b>CSV</b> exportiert die Klasse mit allen Schnitten, 1. HJ und Endnote – Dateiname z. B. <code>Notenbuch_10b_Jahresüberblick.csv</code>.</li>
 <li>Kategorien einklappen, Namensspalte verschieben und Einzelansicht helfen bei großen Tabellen.</li>
 </ul></details>
 
@@ -871,7 +872,7 @@
 <li><b>Synchronisierung …</b> (Seitenleiste) › <b>Cloud-Ordner – von Hand</b> › Clouddienst wählen: <b>iCloud Drive, Dropbox, Google Drive, OneDrive</b> oder ein anderer Dienst mit Ordner im Finder/Explorer bzw. in der Dateien-App. Unter „Einrichtung für …“ steht, welche App dafür einmalig installiert werden muss.</li>
 <li><b>Sicherung speichern …</b> erzeugt eine verschlüsselte Datei, die du im Cloud-Ordner ablegst (iPad: „In Dateien sichern“ › Dienst wählen). Der Clouddienst kann die Noten nicht lesen. Ein Hinweis erinnert an fällige Sicherungen.</li>
 <li><b>Sicherung laden …</b> auf dem anderen Gerät: die neueste Datei aus dem Cloud-Ordner wählen.</li>
-<li><b>Mac (Dock-App):</b> Die App speichert immer in „Downloads“ – den Ordner legt macOS fest, Safari-Einstellungen gelten für die Dock-App nicht. Abhilfe: in „Sicherung speichern“ bzw. „Synchronisierung“ auf <b>Automatisches Verschieben einrichten …</b> tippen. Die Anleitung dort richtet einmalig eine <b>Kurzbefehle-Automation</b> (macOS 26) bzw. eine <b>Automator-Ordneraktion</b> (ältere macOS) ein, die jede Sicherung sofort in den gewählten Ordner (z. B. iCloud Drive › Notenbuch_App) verschiebt. Alle Dateien der App beginnen mit <b>„Notenbuch-“</b> (Sicherung, Statistik, Auswertung, CSV-Exporte) – mit dem Filter „Name beginnt mit Notenbuch-“ werden alle zusammen verschoben. Wichtig bei Kurzbefehlen: zuerst den Kurzbefehl mit der Aktion <b>„Mit jedem wiederholen“</b> bauen und <b>einmal von Hand starten</b> (Zugriff „Immer erlauben“), erst danach die Ordner-Automation anlegen und diesen Kurzbefehl auswählen – sonst gibt es Fehlermeldungen.</li>
+<li><b>Mac (Dock-App):</b> Die App speichert immer in „Downloads“ – den Ordner legt macOS fest, Safari-Einstellungen gelten für die Dock-App nicht. Abhilfe: in „Sicherung speichern“ bzw. „Synchronisierung“ auf <b>Automatisches Verschieben einrichten …</b> tippen. Die Anleitung dort richtet einmalig eine <b>Kurzbefehle-Automation</b> (macOS 26) bzw. eine <b>Automator-Ordneraktion</b> (ältere macOS) ein, die jede Sicherung sofort in den gewählten Ordner (z. B. iCloud Drive › Notenbuch_App) verschiebt. Alle Dateien der App beginnen mit <b>„Notenbuch“</b> (z. B. <code>Notenbuch-Sicherung_….json</code>, <code>Notenbuch_10b_Statistik.pdf</code>, <code>Notenbuch_10b_Jahresüberblick.csv</code>) – mit dem Filter „Name beginnt mit Notenbuch“ werden alle zusammen verschoben. Wichtig bei Kurzbefehlen: zuerst den Kurzbefehl mit der Aktion <b>„Mit jedem wiederholen“</b> bauen und <b>einmal von Hand starten</b> (Zugriff „Immer erlauben“), erst danach die Ordner-Automation anlegen und diesen Kurzbefehl auswählen – sonst gibt es Fehlermeldungen.</li>
 <li><b>iPad:</b> „Teilen / In Dateien sichern“ › Ordner wählen (z. B. iCloud Drive › Notenbuch_App).</li>
 <li><b>Edge/Chrome (Windows und Mac):</b> Beim ersten Mal <b>Ordner wählen &amp; speichern …</b> – die App <b>merkt sich den Ordner</b>. Danach speichert <b>In 📁 … speichern</b> direkt dort (ohne Downloads), und <b>Sicherung laden</b> holt automatisch die <b>neueste</b> Sicherung aus diesem Ordner. Ändern: „Anderen Ordner wählen …“ bzw. in „Synchronisierung“. Ggf. fragt der Browser einmal pro Sitzung nach der Erlaubnis.</li>
 <li><b>Safari (Mac-Dock-App, iPad)</b> kann sich keinen Ordner merken – Apple stellt diese Funktion für Webseiten nicht bereit. Mac: automatisches Verschieben einrichten (siehe oben) oder die App in Chrome/Edge installieren; iPad: „In Dateien sichern“.</li>
@@ -1282,7 +1283,7 @@
     return 'gesamt';
   };
   const KAT_MODI = [['aufgaben', 'Punkte für die Aufgaben'], ['gesamt', 'Gesamtpunkte'], ['note', 'Note direkt eintippen']];
-  const APP_VERSION = '57';
+  const APP_VERSION = '58';
   /* ---------- Sport: Wertungstabellen (Zeit / Weite / Höhe → Note) ---------- */
   const SP_STUF = ['1','1-','1-2','2+','2','2-','2-3','3+','3','3-','3-4','4+','4','4-','4-5','5+','5','5-','5-6','6+'];
   const spBase = n => String(n).replace(/\s+\d+([.,]\d+)?\s*(kg|g)$/i, '').replace(/^\d+\s*m\s+(Hürden)$/i, '$1').trim();      // „Kugel 4 kg“ → „Kugel“, „110 m Hürden“ → „Hürden“
@@ -3598,7 +3599,7 @@
       p.text(0, PH + 14, 'Statistik ' + klName(k) + (anon ? ' (anonymisiert)' : '') + ' · Notenbuch - created by Markus Seitz', 6, {color:MUT});
       p.text(W, PH + 14, 'Seite ' + (i + 1) + ' von ' + pages.length, 6, {align:'right', color:MUT});
     });
-    const fname = ('Notenbuch-Statistik_' + k.name + (k.fach ? '_' + k.fach : '') + '_' + kn).replace(/[^\wäöüÄÖÜß-]+/g, '_') + (anon ? '_anonymisiert' : '') + '.pdf';
+    const fname = 'Notenbuch_' + k.name.replace(/[^\wäöüÄÖÜß-]+/g, '_') + '_Statistik' + (anon ? '_anonymisiert' : '') + '.pdf';
     download(fname, pdfDoc(pages.map(p => p.ops)), 'application/pdf');
   }
 
@@ -3781,7 +3782,7 @@
       row.push(zd.hj.avg == null ? '' : num(zd.hj.avg, 2), zd.hj.lbl, st.total == null ? '' : num(st.total, 2), zd.end.lbl);
       lines.push(row.map(csvCell).join(';'));
     });
-    download('Notenbuch-Klasse_' + k.name.replace(/[^\wäöüÄÖÜß-]+/g, '_') + '.csv', '﻿' + lines.join('\r\n'), 'text/csv;charset=utf-8');
+    download('Notenbuch_' + k.name.replace(/[^\wäöüÄÖÜß-]+/g, '_') + '_Jahresüberblick.csv', '﻿' + lines.join('\r\n'), 'text/csv;charset=utf-8');
   }
 
   /* ---------- Ereignisse Notenbuch ---------- */
@@ -5019,7 +5020,7 @@
   function openMover(fromBackup){
     const z = esc(moverZiel()), o = esc(moverOrdner()), cl = esc(cloudName());
     const html =
-      '<p style="margin-top:0">Die Notenbuch-App im Dock speichert Sicherungen immer in <b>„Downloads“</b>. Diese einmalige Einrichtung sorgt dafür, dass jede Datei des Notenbuchs – Sicherungen (<code>Notenbuch-Sicherung_….json</code>), aber auch Statistik, Auswertungen und CSV-Exporte (alle beginnen mit <code>Notenbuch-</code>) – sofort nach <b>📁 ' + z + '</b> verschoben wird – auch künftig, ohne dass du etwas tun musst.</p>' +
+      '<p style="margin-top:0">Die Notenbuch-App im Dock speichert Sicherungen immer in <b>„Downloads“</b>. Diese einmalige Einrichtung sorgt dafür, dass jede Datei des Notenbuchs – Sicherungen (<code>Notenbuch-Sicherung_….json</code>), aber auch Statistik, Jahresüberblick, Auswertungen und CSV-Exporte (alle beginnen mit <code>Notenbuch</code>) – sofort nach <b>📁 ' + z + '</b> verschoben wird – auch künftig, ohne dass du etwas tun musst.</p>' +
       '<div class="tabs" id="mvTabs" style="display:inline-flex;margin-bottom:10px"><button type="button" data-mv="kb" class="active">macOS 26 (Tahoe): Kurzbefehle</button><button type="button" data-mv="am">ältere macOS: Automator</button></div>' +
       '<div class="hint" style="margin:0 0 8px">Welche Version du hast: Apfel-Menü › „Über diesen Mac“.</div>' +
       '<div class="hint" style="margin:0 0 8px">Heißt eine Aktion bei dir etwas anders: im Suchfeld nur das <i>Stichwort</i> eintippen (z. B. „Ordnerinhalt“, „filtern“, „wiederholen“, „bewegen“) und die passende Aktion nehmen.</div>' +
@@ -5031,7 +5032,7 @@
         '<p style="margin:10px 0 2px"><b>Teil A – Kurzbefehl bauen</b></p><ol class="mvsteps">' +
         '<li>In <b>Kurzbefehle</b> links <b>Alle Kurzbefehle</b> › oben <b>+</b>. Oben den Namen <b>Notenbuch-Sicherung verschieben</b> eintragen.</li>' +
         '<li>Rechts in der Suche <i>Ordnerinhalt</i> tippen › <b>„Ordnerinhalt laden“</b> doppelklicken. Im Baustein auf das blaue <b>Ordner</b> klicken › <b>Downloads</b> wählen. „Rekursiv“ bleibt aus.</li>' +
-        '<li>Suche: <i>Dateien filtern</i> › <b>„Dateien filtern“</b> doppelklicken. Er nimmt automatisch den Ordnerinhalt. Auf <b>Filter hinzufügen</b> klicken › <b>Name</b> · <b>beginnt mit</b> · <code>Notenbuch-</code> (mit Bindestrich – erfasst Sicherungen, Statistik, Auswertungen und CSV-Exporte). Mit <b>+</b> zweite Bedingung: <b>Suffix</b> (je nach Version auch „Dateierweiterung“) · <b>ist nicht</b> · <code>download</code> (so werden halb geladene Dateien nicht angefasst). Oben muss <b>„Alle“</b> stehen (nicht „Beliebige“). <i>Nur Sicherungen verschieben?</i> Dann stattdessen <code>Notenbuch-Sicherung</code> und Suffix <b>ist</b> <code>json</code>.</li>' +
+        '<li>Suche: <i>Dateien filtern</i> › <b>„Dateien filtern“</b> doppelklicken. Er nimmt automatisch den Ordnerinhalt. Auf <b>Filter hinzufügen</b> klicken › <b>Name</b> · <b>beginnt mit</b> · <code>Notenbuch</code> (ohne Bindestrich oder Unterstrich – erfasst Sicherungen, Statistik, Jahresüberblick, Auswertungen und CSV-Exporte). Mit <b>+</b> zweite Bedingung: <b>Suffix</b> (je nach Version auch „Dateierweiterung“) · <b>ist nicht</b> · <code>download</code> (so werden halb geladene Dateien nicht angefasst). Oben muss <b>„Alle“</b> stehen (nicht „Beliebige“). <i>Nur Sicherungen verschieben?</i> Dann stattdessen <code>Notenbuch-Sicherung</code> und Suffix <b>ist</b> <code>json</code>.</li>' +
         '<li>Suche: <i>wiederholen</i> › die Aktion <b>„Mit jedem wiederholen“</b> doppelklicken (es muss die mit „jedem“ sein, nicht „Wiederholen“ mit einer Anzahl). Dort muss <b>Dateien</b> bzw. <b>Gefilterte Dateien</b> stehen. <i>Diese Schleife verhindert die Fehlermeldung: Ist keine Sicherung da, passiert einfach nichts.</i></li>' +
         '<li>Suche: <i>Datei bewegen</i> › <b>„Datei bewegen“</b> <b>zwischen</b> „Wiederholen“ und „Wiederholung beenden“ ziehen. Bei „Datei“ muss <b>Wiederholungsobjekt</b> stehen (sonst draufklicken und es auswählen). Auf <b>Ziel</b> klicken › <b>' + z + '</b> wählen. Den Pfeil <b>˅</b> im Baustein aufklappen und <b>Ersetzen</b> bzw. „Überschreiben, falls vorhanden“ einschalten.</li>' +
         '<li><b>Testen:</b> im Notenbuch eine Sicherung speichern (landet in Downloads), dann im Kurzbefehl oben auf <b>▶</b>. Jede Frage nach Zugriff mit <b>Immer erlauben</b> beantworten. Die Datei muss jetzt in ' + z + ' liegen.</li></ol>' +
@@ -5050,7 +5051,7 @@
           '<li><b>„Pause“</b> – 3 Sekunden</li>' +
           '<li><b>„Angegebene Finder-Objekte abrufen“</b> › <b>Hinzufügen …</b> › Ordner <b>Downloads</b></li>' +
           '<li><b>„Ordnerinhalte abrufen“</b></li>' +
-          '<li><b>„Finder-Objekte filtern“</b> – <b>Alle</b> folgenden: <b>Name</b> <b>beginnt mit</b> <code>Notenbuch-</code> und <b>Dateierweiterung</b> <b>ist nicht</b> <code>download</code> (nur Sicherungen: <code>Notenbuch-Sicherung</code> und Dateierweiterung <b>ist</b> <code>json</code>)</li>' +
+          '<li><b>„Finder-Objekte filtern“</b> – <b>Alle</b> folgenden: <b>Name</b> <b>beginnt mit</b> <code>Notenbuch</code> und <b>Dateierweiterung</b> <b>ist nicht</b> <code>download</code> (nur Sicherungen: <code>Notenbuch-Sicherung</code> und Dateierweiterung <b>ist</b> <code>json</code>)</li>' +
           '<li><b>„Finder-Objekte bewegen“</b> – Nach: <b>' + o + '</b> (in ' + cl + ') · <b>Vorhandene Dateien ersetzen</b> anhaken</li></ul></li>' +
         '<li><b>Ablage › Sichern</b> unter dem Namen <i>Notenbuch-Sicherung verschieben</i>. Fertig.</li>' +
         '<li>Falls nichts passiert: Rechtsklick auf den Ordner Downloads › <b>Dienste › Ordneraktionen konfigurieren …</b> › „Ordneraktionen aktivieren“ anhaken.</li>' +
