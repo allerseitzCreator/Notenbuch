@@ -400,6 +400,12 @@
   .lkbox .btn{width:100%;padding:10px;font-size:15px}
   #lkErr{color:var(--bad);font-size:13px;min-height:18px}
   .lockbtn{white-space:nowrap}
+  .undogrp{display:inline-flex;gap:4px}
+  .undobtn:disabled{opacity:.4;cursor:default}
+  .undobtn small{font-weight:500;opacity:.7;margin-left:3px}
+  .undotoast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:9999;background:#1d2330;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.25);display:flex;gap:12px;align-items:center;max-width:92vw}
+  .undotoast button{background:none;border:0;color:#9ec1ff;font:inherit;font-weight:700;cursor:pointer;padding:0}
+  @media print{.undotoast,.undogrp{display:none!important}}
   @media print{#lockScreen{display:none!important}}
   .backupbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:var(--warn-bg);border:1px solid #f0d48a;color:var(--warn);border-radius:10px;padding:8px 12px;margin-bottom:12px;font-size:14px}
   .readybox{background:#eaf7ee;border:1px solid #b7e1c3;border-radius:10px;padding:10px 12px;margin-top:12px;font-size:13px}
@@ -514,6 +520,7 @@
 <header class="top">
   <h1><span class="logo">N</span><span class="titles"><span class="appname">Notenbuch</span><span class="byline">created by Markus Seitz</span></span></h1>
   <div class="row" style="gap:10px">
+  <span class="undogrp"><button type="button" class="hlbtn undobtn" id="undoBtn" disabled title="Letzten Schritt rückgängig machen (⌘Z bzw. Strg+Z)">↶ Zurück</button><button type="button" class="hlbtn undobtn" id="redoBtn" hidden title="Zurückgenommenen Schritt wiederherstellen (⇧⌘Z bzw. Strg+Y)">↷</button></span>
   <button type="button" class="btn lockbtn" id="lockBtn" hidden title="Notenbuch sperren">🔒 Sperren</button>
   <nav class="tabs" id="appTabs">
     <button data-view="buch">Notenbuch</button>
@@ -709,6 +716,7 @@
 </div>
 
 <dialog id="dlg"></dialog>
+<div id="undoToast" class="undotoast" hidden role="status" aria-live="polite"></div>
 <div id="lockScreen" hidden>
   <div class="lkbox">
     <div class="lklogo">N</div>
@@ -869,6 +877,15 @@
 <li><b>Safari (Mac-Dock-App, iPad)</b> kann sich keinen Ordner merken – Apple stellt diese Funktion für Webseiten nicht bereit. Mac: automatisches Verschieben einrichten (siehe oben) oder die App in Chrome/Edge installieren; iPad: „In Dateien sichern“.</li>
 <li><b>Synchronisierung (NAS):</b> automatischer Abgleich über eine Synology (WebDAV). Bei Konflikten fragt die App nach.</li>
 <li>Dateien aus der Dock-App landen im Ordner „Downloads“ des Mac – Sicherungen lassen sich automatisch weiterverschieben (siehe oben).</li>
+</ul></details>
+
+<details><summary>16. Zurück (Rückgängig machen)</summary>
+<ul>
+<li>Oben neben den Reitern: <b>↶ Zurück</b> nimmt die letzte Änderung zurück – z. B. eine <b>versehentlich gelöschte</b> Arbeit, Schüler·in, Kategorie oder Klasse oder eine <b>falsch überschriebene Note</b>. <b>Mehrmals tippen</b> geht jeweils einen weiteren Schritt zurück; die kleine Zahl zeigt, wie viele Schritte noch möglich sind (bis zu 100).</li>
+<li>Jede Änderung ist ein Schritt (Note, Punkte, Smiley, Löschen, Verschieben, Einstellungen, Vorlagen, Wertungstabellen). Mehrere Ziffern im selben Feld hintereinander zählen als ein Schritt.</li>
+<li>Einen Schritt zu viel zurück? <b>↷</b> daneben (oder „Wiederholen“ in der Meldung unten) stellt ihn wieder her. Nach einer neuen Änderung ist Wiederholen nicht mehr möglich.</li>
+<li>Tastatur (Mac / Windows): <b>⌘Z</b> bzw. <b>Strg+Z</b> = Zurück, <b>⇧⌘Z</b> bzw. <b>Strg+Y</b> = Wiederholen. Steht der Cursor in einem Eingabefeld, macht ⌘Z dort nur das Tippen im Feld rückgängig.</li>
+<li>Die Schritte gelten nur, solange die App geöffnet ist: Nach dem Neustart der App, nach dem Laden einer Sicherung und nach einem Abgleich mit einem anderen Gerät beginnt die Liste neu. Fotos im Sitzplan und Einstellungen des Notenschlüssel-Rechners werden nicht zurückgenommen.</li>
 </ul></details>
 </section>
 
@@ -1213,6 +1230,9 @@
   if (!Array.isArray(DB.vorlagen)) DB.vorlagen = [];
   if (!Array.isArray(DB.sport)) DB.sport = [];
   if (!Array.isArray(DB.schluessel)) DB.schluessel = [];
+  // Zurück-Verlauf (siehe „Zurück (Rückgängig) / Wiederholen“); saveQuiet = speichern ohne eigenen Zurück-Schritt (automatische Korrekturen)
+  let undoSt = [], redoSt = [], undoBusy = false, undoKey = null, undoT = 0, undoTimer = 0;
+  const saveQuiet = () => { const b = undoBusy; undoBusy = true; try { saveDB(); } finally { undoBusy = b; } };
   const saveDB = () => { trackChange(); if (LOCK){ if (DEK) persistEnc(); return; } try { localStorage.setItem('notenbuch-v1', JSON.stringify(DB)); } catch(e){ alert('Speichern im Browser nicht möglich – bitte Sicherung herunterladen.'); } };
   const aktKlasse = () => DB.klassen.find(k => k.id === DB.aktiv) || null;
 
@@ -1262,7 +1282,7 @@
     return 'gesamt';
   };
   const KAT_MODI = [['aufgaben', 'Punkte für die Aufgaben'], ['gesamt', 'Gesamtpunkte'], ['note', 'Note direkt eintippen']];
-  const APP_VERSION = '52';
+  const APP_VERSION = '53';
   /* ---------- Sport: Wertungstabellen (Zeit / Weite / Höhe → Note) ---------- */
   const SP_STUF = ['1','1-','1-2','2+','2','2-','2-3','3+','3','3-','3-4','4+','4','4-','4-5','5+','5','5-','5-6','6+'];
   const spBase = n => String(n).replace(/\s+\d+([.,]\d+)?\s*(kg|g)$/i, '').replace(/^\d+\s*m\s+(Hürden)$/i, '$1').trim();      // „Kugel 4 kg“ → „Kugel“, „110 m Hürden“ → „Hürden“
@@ -1619,7 +1639,7 @@
     { const k0 = aktKlasse && aktKlasse(); if (k0){ let fest = false;
         k0.kats.forEach(c => { if (isSportKat(c) && !c.sport) c.sport = spGuess(k0, c.name); });
         k0.kats.forEach(c => { if (!c.farbe){ c.farbe = katFarbe(k0.kats, c); fest = true; } });   // automatische Farbe festschreiben – wandert beim Verschieben mit
-        if (fest) saveDB(); } }
+        if (fest) saveQuiet(); } }
     $('klassenListe').innerHTML = DB.klassen.length
       ? DB.klassen.map(k => '<li data-kid="' + k.id + '" class="' + (k.id === DB.aktiv ? 'active' : '') + '"><span class="kn">' + esc(k.name) + (k.fach && !k.name.toLowerCase().includes(k.fach.toLowerCase()) ? '<small class="kf">' + esc(k.fach) + '</small>' : '') + '</span>' + badge(k.stufe) +
           '<span class="liact"><button type="button" data-kset="' + k.id + '" title="Einstellungen"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><button type="button" class="del" data-kdel2="' + k.id + '" title="Klasse löschen"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M10 11v6M14 11v6"/></svg></button></span></li>').join('')
@@ -4786,12 +4806,64 @@
     const s = dataSer();
     if (lastSer === null){ lastSer = s; return; }
     if (s === lastSer) return;
+    undoRecord(lastSer);
     lastSer = s;
     DB.meta = DB.meta || {}; DB.meta.changedAt = Date.now();
     SY.meta.dirty = true; saveSY();
     setTimeout(() => { renderSyncStatus(); scheduleSync(5000); }, 0);
   }
-  const resetTracking = () => { lastSer = dataSer(); };
+  const resetTracking = () => { lastSer = dataSer(); undoSt = []; redoSt = []; undoUi(); };
+
+  /* ---------- Zurück (Rückgängig) / Wiederholen ----------
+     Vor jeder Datenänderung wird der vorherige Stand gemerkt (nur im Arbeitsspeicher, max. UNDO_MAX Schritte).
+     Mehrere Tastendrücke im selben Eingabefeld zählen als ein Schritt. */
+  const UNDO_MAX = 100;
+  function undoRecord(prevSer){
+    if (undoBusy || prevSer == null) return;
+    const a = document.activeElement, now = Date.now();
+    const key = a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && !/^(checkbox|radio|button)$/.test(a.type) ? a : null;
+    if (!(key && key === undoKey && now - undoT < 4000 && undoSt.length)){ undoSt.push(prevSer); if (undoSt.length > UNDO_MAX) undoSt.shift(); }
+    undoKey = key; undoT = now; redoSt = []; undoUi();
+  }
+  function undoUi(){
+    const u = $('undoBtn'), r = $('redoBtn'); if (!u) return;
+    u.disabled = !undoSt.length;
+    u.innerHTML = '↶ Zurück' + (undoSt.length ? '<small>' + undoSt.length + '</small>' : '');
+    u.title = undoSt.length ? 'Letzten Schritt rückgängig machen – noch ' + undoSt.length + (undoSt.length === 1 ? ' Schritt' : ' Schritte') + ' möglich (⌘Z bzw. Strg+Z)' : 'Noch nichts zum Zurücknehmen';
+    r.hidden = !redoSt.length;
+  }
+  function undoToast(html){
+    const t = $('undoToast'); t.innerHTML = html; t.hidden = false;
+    const w = t.querySelector('[data-redo]'); if (w) w.onclick = () => undoGo(true);
+    clearTimeout(undoTimer); undoTimer = setTimeout(() => { t.hidden = true; }, 4000);
+  }
+  function undoGo(redo){
+    if (isLocked && isLocked()) return;
+    if (entry) finishEntry(true);
+    const from = redo ? redoSt : undoSt, to = redo ? undoSt : redoSt;
+    if (!from.length) return undoToast(redo ? 'Nichts zum Wiederholen.' : 'Nichts mehr zum Zurücknehmen.');
+    if (dlg.open) dlg.close();
+    to.push(dataSer());
+    const [kl, vo, sp, sc] = JSON.parse(from.pop());
+    DB.klassen = kl; DB.vorlagen = vo || []; DB.sport = sp || []; DB.schluessel = sc || [];
+    if (!DB.klassen.some(k => k.id === DB.aktiv)) DB.aktiv = DB.klassen.length ? DB.klassen[0].id : null;
+    keyCache.clear(); undoKey = null;
+    undoBusy = true;
+    try { saveDB(); setView(safeView(DB.view)); } finally { undoBusy = false; }
+    undoUi();
+    undoToast(redo ? '↷ Schritt wiederhergestellt' : '↶ Einen Schritt zurück' + (undoSt.length ? ' · noch ' + undoSt.length + ' möglich' : '') + ' <button type="button" data-redo>Wiederholen</button>');
+  }
+  $('undoBtn').addEventListener('click', () => undoGo(false));
+  $('redoBtn').addEventListener('click', () => undoGo(true));
+  document.addEventListener('keydown', e => {
+    if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
+    const kk = e.key.toLowerCase(); if (kk !== 'z' && kk !== 'y') return;
+    const a = document.activeElement;
+    if (a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable) && !/^(checkbox|radio|button)$/.test(a.type)) return;  // im Eingabefeld: normales Rückgängig des Browsers
+    if (dlg.open || !$('hilfe').hidden) return;
+    e.preventDefault();
+    undoGo(kk === 'y' || e.shiftKey);
+  });
 
   // --- Verschlüsselung für Sicherungs- und Sync-Dateien (Passwort, auf allen Geräten gleich) ---
   const keyCacheS = new Map();
