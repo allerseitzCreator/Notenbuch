@@ -578,7 +578,8 @@
         <label for="skvSel">Schlüssel-Vorlagen</label>
         <div class="skvrow"><select id="skvSel"></select><button type="button" class="btn" id="skvLoad">Laden</button></div>
         <div class="skvrow"><button type="button" class="btn" id="skvSave" title="Aktuellen Schlüssel als Vorlage speichern">Als Vorlage speichern …</button><button type="button" class="btn danger" id="skvDel" title="Gewählte Vorlage löschen">Löschen</button></div>
-        <div class="hint">Gespeichert werden Sockel, Bestnote, Verlauf, Notenskala und Punkteschritte – die Gesamtpunktzahl bleibt wie eingestellt.</div>
+        <div class="skvmsg" id="skvInfo"></div>
+        <div class="hint">Gespeichert werden Gesamtpunktzahl, Sockel, Bestnote, Verlauf, Notenskala und Punkteschritte. Die Gesamtpunktzahl kann beim Speichern auch weggelassen werden – dann passt die Vorlage zu jeder Punktzahl.</div>
       </div>
 
       <div class="field" id="titelField">
@@ -798,7 +799,7 @@
 <ol><li><b>Note direkt</b> eintippen (z. B. 2-, 2,5),</li>
 <li><b>Gesamtpunkte</b> – die Note kommt aus dem Notenschlüssel,</li>
 <li><b>Punkte je Aufgabe</b> – ein Eingabefenster mit allen Schüler·innen; Summe und Note werden berechnet. Ein Klick auf das Feld einer Person setzt den Cursor direkt in deren Aufgabe 1.</li></ol></li>
-<li>Den <b>Notenschlüssel</b> stellst du im Dialog der Arbeit ein (Sockel, Bestnote, linear oder nicht linear) – oder wählst dort bzw. im Eingabefenster mit den Punkten eine gespeicherte <b>Schlüssel-Vorlage</b> und tippst auf <b>Übernehmen</b>: Der Schlüssel der Arbeit wird geändert und alle Noten werden sofort aus den eingetragenen Punkten neu berechnet.</li>
+<li>Den <b>Notenschlüssel</b> stellst du im Dialog der Arbeit ein (Sockel, Bestnote, linear oder nicht linear) – oder wählst dort bzw. im Eingabefenster mit den Punkten eine gespeicherte <b>Schlüssel-Vorlage</b> und tippst auf <b>Übernehmen</b>: Der Schlüssel der Arbeit – einschließlich der in der Vorlage gespeicherten <b>Gesamtpunktzahl</b> – wird übernommen und alle Noten werden sofort aus den eingetragenen Punkten neu berechnet. Bei „Punkte für die Aufgaben“ bleibt die Gesamtpunktzahl die Summe der Aufgaben (das wird angezeigt). Die grüne Meldung nennt die verwendete Punktzahl.</li>
 <li>Die Note steht groß im Feld, die Punkte klein darunter; das ganze Feld trägt die Notenfarbe (dunkelgrün = 1 … rot = 6; halbe Noten wie die bessere, z. B. 2,5 wie 2).</li>
 <li><b>Nicht mitgeschrieben:</b> „-“, „x“, „f“ oder „a“ (Attest) eintragen – zählt nicht zum Schnitt.</li>
 <li>Spaltenüberschrift antippen = Arbeit bearbeiten, Gewicht ändern oder löschen. <b>Enter</b> bzw. Pfeiltasten springen zur nächsten Person.</li>
@@ -838,7 +839,7 @@
 <li>Mittelstufe (ganze, halbe oder Viertelnoten) oder Kursstufe (0–15 Punkte).</li>
 <li>Gesamtpunktzahl, <b>Sockel</b> (ab wann es eine bessere Note als 6 bzw. 0 gibt), Bestnote sowie linearer oder nicht linearer Verlauf (geknickt, Kurve, frei, Abitur-Vorgabe).</li>
 <li><b>Schnellrechner</b> für einzelne Punktzahlen und <b>Aufgaben-Modus</b> mit Auswertung je Aufgabe.</li>
-<li><b>Schlüssel-Vorlagen:</b> Einen eingestellten Schlüssel mit <b>Als Vorlage speichern …</b> unter einem Namen ablegen (z. B. „streng – Sockel 50 %“). Gespeichert werden Sockel, Bestnote, Verlauf, Notenskala und Punkteschritte – nicht die Gesamtpunktzahl. Mit <b>Laden</b> übernehmen, mit <b>Löschen</b> entfernen; gleicher Name überschreibt. Vorlagen gelten getrennt für Mittel- und Kursstufe und werden mit gesichert und abgeglichen.</li>
+<li><b>Schlüssel-Vorlagen:</b> Einen eingestellten Schlüssel mit <b>Als Vorlage speichern …</b> unter einem Namen ablegen (z. B. „streng – Sockel 50 %“). Gespeichert werden <b>Gesamtpunktzahl</b> (abwählbar), Sockel, Bestnote, Verlauf, Notenskala und Punkteschritte; in der Liste steht die Punktzahl hinter dem Namen (z. B. „streng · 30 P“). Mit <b>Laden</b> übernehmen, mit <b>Löschen</b> entfernen; gleicher Name überschreibt. Vorlagen gelten getrennt für Mittel- und Kursstufe und werden mit gesichert und abgeglichen.</li>
 </ul></details>
 
 <details><summary>13. Ansicht &amp; Drucken</summary>
@@ -1092,11 +1093,22 @@
   const cur = () => S[S.stufe];
   // Schlüssel-Vorlagen (z. B. „streng – Sockel 50 %“): alles außer der Gesamtpunktzahl
   const skvList = stufe => ((DB && DB.schluessel) || []).filter(v => v.stufe === stufe).sort((a, b) => a.name.localeCompare(b.name, 'de'));
-  const skvKey = key => { const k = copy(key); delete k.total; return k; };
+  const skvKey = (key, mitTotal) => { const k = copy(key); if (!mitTotal) delete k.total; return k; };
+  const skvLabel = v => v.name + (v.key && +v.key.total > 0 ? ' · ' + num(+v.key.total) + ' P' : '');
   const skvPicker = (stufe, sel) => skvList(stufe).length ? '<div class="skvpick"><label for="skvP" style="margin:0">Schlüssel-Vorlage:</label><select id="skvP"><option value="">– wählen –</option>' +
-    skvList(stufe).map(v => '<option value="' + v.id + '"' + (v.id === sel ? ' selected' : '') + '>' + esc(v.name) + '</option>').join('') + '</select>' +
+    skvList(stufe).map(v => '<option value="' + v.id + '"' + (v.id === sel ? ' selected' : '') + '>' + esc(skvLabel(v)) + '</option>').join('') + '</select>' +
     '<button type="button" class="btn primary" id="skvOk" disabled>Übernehmen</button><span class="skvmsg" id="skvMsg"></span></div>' : '';
-  const skvApply = (target, v) => { const t = target.total; Object.keys(target).forEach(x => { if (x !== 'total') delete target[x]; }); Object.assign(target, copy(v.key)); target.total = t; return target; };
+  // Vorlage anwenden. Gesamtpunktzahl: aus der Vorlage (falls gespeichert) – außer sie ist fest vorgegeben (Summe der Aufgaben).
+  // Rückgabe: {total, quelle:'vorlage'|'aufgaben'|'bisher', vorlageTotal}
+  const skvApply = (target, v, fest) => {
+    const alt = target.total, vt = v.key && +v.key.total > 0 ? +v.key.total : null;
+    Object.keys(target).forEach(x => delete target[x]); Object.assign(target, copy(v.key));
+    if (fest > 0){ target.total = fest; return {total:fest, quelle:'aufgaben', vorlageTotal:vt}; }
+    if (vt){ target.total = vt; return {total:vt, quelle:'vorlage', vorlageTotal:vt}; }
+    target.total = alt; return {total:alt, quelle:'bisher', vorlageTotal:null};
+  };
+  const skvMeldung = (v, r) => '✓ „' + v.name + '“ übernommen · Gesamtpunktzahl ' + num(r.total) + ' P' +
+    (r.quelle === 'vorlage' ? ' (aus der Vorlage)' : r.quelle === 'aufgaben' ? ' (Summe der Aufgaben' + (r.vorlageTotal && Math.abs(r.vorlageTotal - r.total) > 1e-9 ? ' – die Vorlage hat ' + num(r.vorlageTotal) + ' P; bei Aufgaben zählt deren Summe' : '') + ')' : ' (unverändert – diese Vorlage enthält keine Gesamtpunktzahl)');
 
   function mLabel(v, skala){
     const f = Math.round((v - Math.floor(v)) * 100), b = Math.floor(v);
@@ -1247,7 +1259,7 @@
     return 'gesamt';
   };
   const KAT_MODI = [['aufgaben', 'Punkte für die Aufgaben'], ['gesamt', 'Gesamtpunkte'], ['note', 'Note direkt eintippen']];
-  const APP_VERSION = '50';
+  const APP_VERSION = '51';
   /* ---------- Sport: Wertungstabellen (Zeit / Weite / Höhe → Note) ---------- */
   const SP_STUF = ['1','1-','1-2','2+','2','2-','2-3','3+','3','3-','3-4','4+','4','4-','4-5','5+','5','5-','5-6','6+'];
   const spBase = n => String(n).replace(/\s+\d+([.,]\d+)?\s*(kg|g)$/i, '').replace(/^\d+\s*m\s+(Hürden)$/i, '$1').trim();      // „Kugel 4 kg“ → „Kugel“, „110 m Hürden“ → „Hürden“
@@ -2874,9 +2886,11 @@
         dq('#skvP').onchange = e => { dq('#skvOk').disabled = !e.target.value; dq('#skvMsg').textContent = ''; };
         dq('#skvOk').onclick = () => {
           const v = DB.schluessel.find(x => x.id === dq('#skvP').value); if (!v) return;
-          skvGewaehlt = v.id; skvApply(d.key, v); if (modus() === 'aufgaben' && aufgSum() > 0) d.key.total = aufgSum();
-          let msg = '✓ „' + v.name + '“ übernommen';
-          if (!isNew && l){ l.key = copy(d.key); keyCache.delete(l.id); saveDB(); refreshDerived(); msg += ' – Noten in der Tabelle neu berechnet'; }
+          skvGewaehlt = v.id;
+          if (modus() === 'aufgaben') readAufg();
+          const r = skvApply(d.key, v, modus() === 'aufgaben' && aufgSum() > 0 ? aufgSum() : null);
+          let msg = skvMeldung(v, r);
+          if (!isNew && l){ l.key = copy(d.key); keyCache.delete(l.id); saveDB(); renderBuch(); msg += ' – Noten in der Tabelle neu berechnet'; }
           else msg += ' – gilt ab dem Speichern';
           renderKey(); if (dq('#skvMsg')) dq('#skvMsg').textContent = msg;
         };
@@ -3010,9 +3024,12 @@
       dq('#skvP').onchange = e => { dq('#skvOk').disabled = !e.target.value; dq('#skvMsg').textContent = ''; };
       dq('#skvOk').onclick = () => {
         const v = DB.schluessel.find(x => x.id === dq('#skvP').value); if (!v) return;
-        skvApply(l.key, v); keyCache.delete(l.id); saveDB();
-        R = compute(k.stufe, l.key); dq('#pKey').innerHTML = keyHtml(); upd(); refreshDerived();
-        dq('#skvMsg').textContent = '✓ „' + v.name + '“ übernommen – Noten neu berechnet';
+        const r = skvApply(l.key, v, auf ? (l.aufgaben || []).reduce((a, t) => a + (+t.max || 0), 0) : null);
+        keyCache.delete(l.id); saveDB();
+        R = compute(k.stufe, l.key);
+        if (!auf){ T[0].max = R.total; const th = dlg.querySelector('.ptab thead th:nth-child(3) small'); if (th) th.textContent = 'max. ' + num(R.total); }
+        dq('#pKey').innerHTML = keyHtml(); upd(); renderBuch();
+        dq('#skvMsg').textContent = skvMeldung(v, r) + ' – Noten neu berechnet';
       };
     }
     // Name in der Liste anklicken → Cursor in Aufgabe 1 dieser Person
@@ -4063,11 +4080,12 @@
   function renderSkv(){
     const sel = $('skvSel'); if (!sel) return;
     const L = skvList(S.stufe), keep = sel.value;
-    sel.innerHTML = L.length ? L.map(v => '<option value="' + v.id + '">' + esc(v.name) + '</option>').join('') : '<option value="">– noch keine Vorlage –</option>';
+    sel.innerHTML = L.length ? L.map(v => '<option value="' + v.id + '">' + esc(skvLabel(v)) + '</option>').join('') : '<option value="">– noch keine Vorlage –</option>';
     if (L.some(v => v.id === keep)) sel.value = keep;
     $('skvLoad').disabled = $('skvDel').disabled = !L.length;
   }
-  $('skvLoad').addEventListener('click', () => { const v = (DB.schluessel || []).find(x => x.id === $('skvSel').value); if (!v) return; skvApply(cur(), v); save(); renderRechner(); });
+  $('skvLoad').addEventListener('click', () => { const v = (DB.schluessel || []).find(x => x.id === $('skvSel').value); if (!v) return;
+    const r = skvApply(cur(), v); save(); renderRechner(); $('skvInfo').textContent = skvMeldung(v, r); });
   $('skvDel').addEventListener('click', () => { const v = (DB.schluessel || []).find(x => x.id === $('skvSel').value); if (!v || !confirm('Vorlage „' + v.name + '“ löschen?')) return;
     DB.schluessel = DB.schluessel.filter(x => x !== v); saveDB(); renderSkv(); });
   $('skvSave').addEventListener('click', () => {
@@ -4075,13 +4093,15 @@
     openDialog('Schlüssel als Vorlage speichern',
       '<div class="field"><label for="skvName">Name der Vorlage</label><input type="text" id="skvName" placeholder="z. B. streng – ' + esc(vorschlag || 'Sockel 50 %') + '" list="skvNamen">' +
       '<datalist id="skvNamen">' + skvList(S.stufe).map(v => '<option value="' + esc(v.name) + '">').join('') + '</datalist></div>' +
+      '<label class="chk" style="margin:4px 0 10px"><input type="checkbox" id="skvMitTotal" checked> Gesamtpunktzahl (<b>' + num(+st.total) + ' Punkte</b>) mitspeichern – beim Übernehmen wird sie dann gesetzt (außer bei Punkten je Aufgabe: dort zählt die Summe der Aufgaben)</label>' +
       '<div class="keybox"><div class="keysum">' + esc(keySummary(S.stufe, st)) + '</div></div>' +
       '<p class="hint">Gilt für die ' + (S.stufe === 'kurs' ? 'Kursstufe' : 'Mittelstufe') + '. Gleicher Name = vorhandene Vorlage wird überschrieben.</p>',
       [{label:'Abbrechen'}, {label:'Speichern', cls:'primary', onClick:() => {
         const name = dq('#skvName').value.trim(); if (!name){ dq('#skvName').focus(); return false; }
         const old = (DB.schluessel || []).find(v => v.stufe === S.stufe && v.name.toLowerCase() === name.toLowerCase());
-        if (old){ if (!confirm('Die Vorlage „' + old.name + '“ gibt es schon. Überschreiben?')) return false; old.key = skvKey(st); }
-        else DB.schluessel.push({id:uid(), name, stufe:S.stufe, key:skvKey(st)});
+        const mit = dq('#skvMitTotal').checked;
+        if (old){ if (!confirm('Die Vorlage „' + old.name + '“ gibt es schon. Überschreiben?')) return false; old.key = skvKey(st, mit); }
+        else DB.schluessel.push({id:uid(), name, stufe:S.stufe, key:skvKey(st, mit)});
         saveDB(); renderSkv(); setTimeout(() => { const v = DB.schluessel.find(x => x.stufe === S.stufe && x.name.toLowerCase() === name.toLowerCase()); if (v) $('skvSel').value = v.id; }, 0);
       }}]);
     setTimeout(() => dq('#skvName') && dq('#skvName').focus(), 30);
