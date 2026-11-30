@@ -246,6 +246,8 @@
   .mvsteps{margin:6px 0 0 20px;padding:0;line-height:1.55}
   .mvsteps li{margin:5px 0}
   .mvsteps ul{margin:4px 0 0 18px;padding:0}
+  .skvrow{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+  .skvrow select{flex:1;min-width:120px}
   .hintrow{color:var(--muted);text-align:left!important;padding:14px!important}
   .emptystate{text-align:center;padding:50px 20px;color:var(--muted)}
   .emptystate h2{color:var(--ink)}
@@ -568,6 +570,13 @@
     <section class="card controls">
       <h2>Einstellungen</h2>
 
+      <div class="field skv">
+        <label for="skvSel">Schlüssel-Vorlagen</label>
+        <div class="skvrow"><select id="skvSel"></select><button type="button" class="btn" id="skvLoad">Laden</button></div>
+        <div class="skvrow"><button type="button" class="btn" id="skvSave" title="Aktuellen Schlüssel als Vorlage speichern">Als Vorlage speichern …</button><button type="button" class="btn danger" id="skvDel" title="Gewählte Vorlage löschen">Löschen</button></div>
+        <div class="hint">Gespeichert werden Sockel, Bestnote, Verlauf, Notenskala und Punkteschritte – die Gesamtpunktzahl bleibt wie eingestellt.</div>
+      </div>
+
       <div class="field" id="titelField">
         <label for="titel">Titel der Arbeit (für Ausdruck)</label>
         <input type="text" id="titel" data-k="titel" placeholder="z. B. Klassenarbeit Nr. 2">
@@ -785,7 +794,7 @@
 <ol><li><b>Note direkt</b> eintippen (z. B. 2-, 2,5),</li>
 <li><b>Gesamtpunkte</b> – die Note kommt aus dem Notenschlüssel,</li>
 <li><b>Punkte je Aufgabe</b> – ein Eingabefenster mit allen Schüler·innen; Summe und Note werden berechnet. Ein Klick auf das Feld einer Person setzt den Cursor direkt in deren Aufgabe 1.</li></ol></li>
-<li>Den <b>Notenschlüssel</b> stellst du im Dialog der Arbeit ein (Sockel, Bestnote, linear oder nicht linear).</li>
+<li>Den <b>Notenschlüssel</b> stellst du im Dialog der Arbeit ein (Sockel, Bestnote, linear oder nicht linear) – oder wählst dort eine gespeicherte <b>Schlüssel-Vorlage</b>.</li>
 <li>Die Note steht groß im Feld, die Punkte klein darunter; das ganze Feld trägt die Notenfarbe (dunkelgrün = 1 … rot = 6; halbe Noten wie die bessere, z. B. 2,5 wie 2).</li>
 <li><b>Nicht mitgeschrieben:</b> „-“, „x“, „f“ oder „a“ (Attest) eintragen – zählt nicht zum Schnitt.</li>
 <li>Spaltenüberschrift antippen = Arbeit bearbeiten, Gewicht ändern oder löschen. <b>Enter</b> bzw. Pfeiltasten springen zur nächsten Person.</li>
@@ -825,6 +834,7 @@
 <li>Mittelstufe (ganze, halbe oder Viertelnoten) oder Kursstufe (0–15 Punkte).</li>
 <li>Gesamtpunktzahl, <b>Sockel</b> (ab wann es eine bessere Note als 6 bzw. 0 gibt), Bestnote sowie linearer oder nicht linearer Verlauf (geknickt, Kurve, frei, Abitur-Vorgabe).</li>
 <li><b>Schnellrechner</b> für einzelne Punktzahlen und <b>Aufgaben-Modus</b> mit Auswertung je Aufgabe.</li>
+<li><b>Schlüssel-Vorlagen:</b> Einen eingestellten Schlüssel mit <b>Als Vorlage speichern …</b> unter einem Namen ablegen (z. B. „streng – Sockel 50 %“). Gespeichert werden Sockel, Bestnote, Verlauf, Notenskala und Punkteschritte – nicht die Gesamtpunktzahl. Mit <b>Laden</b> übernehmen, mit <b>Löschen</b> entfernen; gleicher Name überschreibt. Vorlagen gelten getrennt für Mittel- und Kursstufe und werden mit gesichert und abgeglichen.</li>
 </ul></details>
 
 <details><summary>13. Ansicht &amp; Drucken</summary>
@@ -1075,6 +1085,10 @@
   if (!S || !S.mittel || !S.kurs) S = copy(DEF);
   const save = () => { if (LOCK){ if (DEK) persistEnc(); return; } try { localStorage.setItem('notenschluessel-v1', JSON.stringify(S)); } catch(e){} };
   const cur = () => S[S.stufe];
+  // Schlüssel-Vorlagen (z. B. „streng – Sockel 50 %“): alles außer der Gesamtpunktzahl
+  const skvList = stufe => ((DB && DB.schluessel) || []).filter(v => v.stufe === stufe).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  const skvKey = key => { const k = copy(key); delete k.total; return k; };
+  const skvApply = (target, v) => { const t = target.total; Object.keys(target).forEach(x => { if (x !== 'total') delete target[x]; }); Object.assign(target, copy(v.key)); target.total = t; return target; };
 
   function mLabel(v, skala){
     const f = Math.round((v - Math.floor(v)) * 100), b = Math.floor(v);
@@ -1175,6 +1189,7 @@
   if (!DB || !Array.isArray(DB.klassen)) DB = {klassen:[], aktiv:null, view:'buch'};
   if (!Array.isArray(DB.vorlagen)) DB.vorlagen = [];
   if (!Array.isArray(DB.sport)) DB.sport = [];
+  if (!Array.isArray(DB.schluessel)) DB.schluessel = [];
   const saveDB = () => { trackChange(); if (LOCK){ if (DEK) persistEnc(); return; } try { localStorage.setItem('notenbuch-v1', JSON.stringify(DB)); } catch(e){ alert('Speichern im Browser nicht möglich – bitte Sicherung herunterladen.'); } };
   const aktKlasse = () => DB.klassen.find(k => k.id === DB.aktiv) || null;
 
@@ -1224,7 +1239,7 @@
     return 'gesamt';
   };
   const KAT_MODI = [['aufgaben', 'Punkte für die Aufgaben'], ['gesamt', 'Gesamtpunkte'], ['note', 'Note direkt eintippen']];
-  const APP_VERSION = '47';
+  const APP_VERSION = '48';
   /* ---------- Sport: Wertungstabellen (Zeit / Weite / Höhe → Note) ---------- */
   const SP_STUF = ['1','1-','1-2','2+','2','2-','2-3','3+','3','3-','3-4','4+','4','4-','4-5','5+','5','5-','5-6','6+'];
   const spBase = n => String(n).replace(/\s+\d+([.,]\d+)?\s*(kg|g)$/i, '').replace(/^\d+\s*m\s+(Hürden)$/i, '$1').trim();      // „Kugel 4 kg“ → „Kugel“, „110 m Hürden“ → „Hürden“
@@ -2834,6 +2849,7 @@
       dq('#spW').onchange = e => { sp.w = e.target.value; renderSport(); };
       if (dq('#spGes')) dq('#spGes').onclick = () => { if (commit() === false) return; dlg.close(); setTimeout(() => openGeschlecht(k), 0); };
     };
+    let skvGewaehlt = null;
     const renderKey = () => {
       const box = dq('#lKey');
       if (modus() === 'sport') return renderSport();
@@ -2841,10 +2857,13 @@
       const R = compute(k.stufe, d.key);
       box.innerHTML = '<div class="keybox"><div class="keysum">Notenschlüssel: ' + keySummary(k.stufe, d.key) + '</div>' +
         '<div class="keymini">' + R.rows.filter(r => !r.na && !r.fail).map(r => '<span><b>' + r.g.label + '</b> ab ' + num(r.from) + '</span>').join('') + '</div>' +
+        (skvList(k.stufe).length ? '<div class="row" style="flex-wrap:wrap;margin-bottom:6px"><label for="kSkv" style="margin:0">Schlüssel-Vorlage:</label><select id="kSkv" style="width:auto;flex:1;min-width:160px"><option value="">– wählen –</option>' +
+          skvList(k.stufe).map(v => '<option value="' + v.id + '"' + (v.id === skvGewaehlt ? ' selected' : '') + '>' + esc(v.name) + '</option>').join('') + '</select></div>' : '') +
         '<div class="row" style="flex-wrap:wrap"><button type="button" class="btn" id="kFromR">Aktuellen Schlüssel aus dem Rechner übernehmen</button>' +
         '<button type="button" class="btn" id="kEdit">Im Rechner bearbeiten →</button></div></div>';
       dq('#kFromR').onclick = () => { const t = d.key.total; d.key = copy(S[k.stufe]); if (modus() === 'aufgaben' && aufgSum() > 0) d.key.total = aufgSum(); else if (!isNew) d.key.total = d.key.total || t; renderKey(); };
       dq('#kEdit').onclick = () => { if (commit() === false) return; dlg.close(); startLink(k, k.leistungen.find(x => x.id === d.id)); };
+      if (dq('#kSkv')) dq('#kSkv').onchange = e => { const v = DB.schluessel.find(x => x.id === e.target.value); if (!v) return; skvGewaehlt = v.id; skvApply(d.key, v); if (modus() === 'aufgaben' && aufgSum() > 0) d.key.total = aufgSum(); renderKey(); };
     };
     const buttons = [];
     if (!isNew) buttons.push({label:'Löschen', cls:'danger', onClick:() => {
@@ -3720,6 +3739,7 @@
     }
 
     document.querySelectorAll('#stufeTabs button').forEach(b => b.classList.toggle('active', b.dataset.stufe === S.stufe));
+    renderSkv();
     document.querySelectorAll('#view-rechner [data-show]').forEach(el => el.style.display = el.dataset.show === S.stufe ? '' : 'none');
     document.querySelectorAll('#view-rechner [data-typ]').forEach(el => el.style.display = el.dataset.typ === st.typ ? '' : 'none');
     document.querySelectorAll('#view-rechner [data-notyp]').forEach(el => el.style.display = el.dataset.notyp === st.typ ? 'none' : '');
@@ -4012,6 +4032,32 @@
   $('calcPts').addEventListener('input', () => renderCalc(window.__R));
   aufgEvents();
   $('list').addEventListener('input', () => renderSpiegel(window.__R));
+  function renderSkv(){
+    const sel = $('skvSel'); if (!sel) return;
+    const L = skvList(S.stufe), keep = sel.value;
+    sel.innerHTML = L.length ? L.map(v => '<option value="' + v.id + '">' + esc(v.name) + '</option>').join('') : '<option value="">– noch keine Vorlage –</option>';
+    if (L.some(v => v.id === keep)) sel.value = keep;
+    $('skvLoad').disabled = $('skvDel').disabled = !L.length;
+  }
+  $('skvLoad').addEventListener('click', () => { const v = (DB.schluessel || []).find(x => x.id === $('skvSel').value); if (!v) return; skvApply(cur(), v); save(); renderRechner(); });
+  $('skvDel').addEventListener('click', () => { const v = (DB.schluessel || []).find(x => x.id === $('skvSel').value); if (!v || !confirm('Vorlage „' + v.name + '“ löschen?')) return;
+    DB.schluessel = DB.schluessel.filter(x => x !== v); saveDB(); renderSkv(); });
+  $('skvSave').addEventListener('click', () => {
+    const st = cur(), vorschlag = (st.sockel != null ? 'Sockel ' + num(st.sockel) + ' %' : '') + (st.typ && st.typ !== 'linear' ? ', ' + (TYP[st.typ] || st.typ) : '');
+    openDialog('Schlüssel als Vorlage speichern',
+      '<div class="field"><label for="skvName">Name der Vorlage</label><input type="text" id="skvName" placeholder="z. B. streng – ' + esc(vorschlag || 'Sockel 50 %') + '" list="skvNamen">' +
+      '<datalist id="skvNamen">' + skvList(S.stufe).map(v => '<option value="' + esc(v.name) + '">').join('') + '</datalist></div>' +
+      '<div class="keybox"><div class="keysum">' + esc(keySummary(S.stufe, st)) + '</div></div>' +
+      '<p class="hint">Gilt für die ' + (S.stufe === 'kurs' ? 'Kursstufe' : 'Mittelstufe') + '. Gleicher Name = vorhandene Vorlage wird überschrieben.</p>',
+      [{label:'Abbrechen'}, {label:'Speichern', cls:'primary', onClick:() => {
+        const name = dq('#skvName').value.trim(); if (!name){ dq('#skvName').focus(); return false; }
+        const old = (DB.schluessel || []).find(v => v.stufe === S.stufe && v.name.toLowerCase() === name.toLowerCase());
+        if (old){ if (!confirm('Die Vorlage „' + old.name + '“ gibt es schon. Überschreiben?')) return false; old.key = skvKey(st); }
+        else DB.schluessel.push({id:uid(), name, stufe:S.stufe, key:skvKey(st)});
+        saveDB(); renderSkv(); setTimeout(() => { const v = DB.schluessel.find(x => x.stufe === S.stufe && x.name.toLowerCase() === name.toLowerCase()); if (v) $('skvSel').value = v.id; }, 0);
+      }}]);
+    setTimeout(() => dq('#skvName') && dq('#skvName').focus(), 30);
+  });
   $('resetCustom').addEventListener('click', () => { const st = cur(); st.custom = st.custom || {}; st.custom[customKey(S.stufe, st)] = thresholds(S.stufe, st, 'linear').p.map(x => +x.toFixed(1)); save(); renderRechner(); });
   $('abiPreset').addEventListener('click', () => { const st = cur(); st.custom = st.custom || {}; st.custom.kurs = ABI.slice(); save(); renderRechner(); });
   $('resetAll').addEventListener('click', () => { if (confirm('Rechner-Einstellungen auf Standard zurücksetzen? (Das Notenbuch bleibt unverändert.)')){ const v = copy(DEF); S.mittel = v.mittel; S.kurs = v.kurs; S.titel = ''; save(); renderRechner(); } });
@@ -4292,6 +4338,7 @@
     DB = data.db || {klassen:[], aktiv:null, view:'buch'};
     if (!Array.isArray(DB.vorlagen)) DB.vorlagen = [];
     if (!Array.isArray(DB.sport)) DB.sport = [];
+    if (!Array.isArray(DB.schluessel)) DB.schluessel = [];
     if (data.s && data.s.mittel && data.s.kurs) S = data.s;
     lockEl.hidden = true; document.body.classList.remove('locked');
     lastAct = Date.now(); updateLockUI();
@@ -4328,7 +4375,7 @@
     if (entry) finishEntry(true);
     await persistEnc();
     DEK = null; DEKraw = null; SEC = null; clearTimeout(syncTimer); fotoCache.clear();
-    DB = {klassen:[], aktiv:null, view:DB.view, vorlagen:[], sport:[]}; S = copy(DEF);
+    DB = {klassen:[], aktiv:null, view:DB.view, vorlagen:[], sport:[], schluessel:[]}; S = copy(DEF);
     if ($('list')) $('list').value = '';
     if ($('calcPts')) $('calcPts').value = '';
     setView(safeView(DB.view));   // Oberfläche ohne Daten neu aufbauen
@@ -4493,7 +4540,7 @@
   }
 
   // --- Änderungen erkennen ---
-  const dataSer = () => JSON.stringify([DB.klassen, DB.vorlagen, DB.sport]);
+  const dataSer = () => JSON.stringify([DB.klassen, DB.vorlagen, DB.sport, DB.schluessel]);
   let lastSer = null;
   function trackChange(){
     if (isLocked()) return;
@@ -4523,7 +4570,7 @@
   const payloadNow = async () => ({db:DB, s:S, fotos: await fotoAll()});
   function applyPayload(data, keepView){
     const view = DB.view, aktiv = DB.aktiv;
-    DB = data.db || data.notenbuch; if (!Array.isArray(DB.vorlagen)) DB.vorlagen = []; if (!Array.isArray(DB.sport)) DB.sport = [];
+    DB = data.db || data.notenbuch; if (!Array.isArray(DB.vorlagen)) DB.vorlagen = []; if (!Array.isArray(DB.sport)) DB.sport = []; if (!Array.isArray(DB.schluessel)) DB.schluessel = [];
     if (keepView){ DB.view = view; if (DB.klassen.some(k => k.id === aktiv)) DB.aktiv = aktiv; }
     const s = data.s || data.rechner;
     if (s && s.mittel && s.kurs){ S = s; delete S.link; delete S.linkBackup; }
