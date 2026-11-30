@@ -1282,7 +1282,7 @@
     return 'gesamt';
   };
   const KAT_MODI = [['aufgaben', 'Punkte für die Aufgaben'], ['gesamt', 'Gesamtpunkte'], ['note', 'Note direkt eintippen']];
-  const APP_VERSION = '55';
+  const APP_VERSION = '56';
   /* ---------- Sport: Wertungstabellen (Zeit / Weite / Höhe → Note) ---------- */
   const SP_STUF = ['1','1-','1-2','2+','2','2-','2-3','3+','3','3-','3-4','4+','4','4-','4-5','5+','5','5-','5-6','6+'];
   const spBase = n => String(n).replace(/\s+\d+([.,]\d+)?\s*(kg|g)$/i, '').replace(/^\d+\s*m\s+(Hürden)$/i, '$1').trim();      // „Kugel 4 kg“ → „Kugel“, „110 m Hürden“ → „Hürden“
@@ -5031,7 +5031,7 @@
         '<p style="margin:10px 0 2px"><b>Teil A – Kurzbefehl bauen</b></p><ol class="mvsteps">' +
         '<li>In <b>Kurzbefehle</b> links <b>Alle Kurzbefehle</b> › oben <b>+</b>. Oben den Namen <b>Notenbuch-Sicherung verschieben</b> eintragen.</li>' +
         '<li>Rechts in der Suche <i>Ordnerinhalt</i> tippen › <b>„Ordnerinhalt laden“</b> doppelklicken. Im Baustein auf das blaue <b>Ordner</b> klicken › <b>Downloads</b> wählen. „Rekursiv“ bleibt aus.</li>' +
-        '<li>Suche: <i>Dateien filtern</i> › <b>„Dateien filtern“</b> doppelklicken. Er nimmt automatisch den Ordnerinhalt. Auf <b>Filter hinzufügen</b> klicken › <b>Name</b> · <b>beginnt mit</b> · <code>Notenbuch-Sicherung</code>. Mit <b>+</b> zweite Bedingung: <b>Dateierweiterung</b> · <b>ist</b> · <code>json</code>. Oben muss <b>„Alle“</b> stehen (nicht „Beliebige“).</li>' +
+        '<li>Suche: <i>Dateien filtern</i> › <b>„Dateien filtern“</b> doppelklicken. Er nimmt automatisch den Ordnerinhalt. Auf <b>Filter hinzufügen</b> klicken › <b>Name</b> · <b>beginnt mit</b> · <code>Notenbuch-Sicherung</code>. Mit <b>+</b> zweite Bedingung: <b>Suffix</b> (je nach Version auch „Dateierweiterung“) · <b>ist</b> · <code>json</code>. Oben muss <b>„Alle“</b> stehen (nicht „Beliebige“).</li>' +
         '<li>Suche: <i>wiederholen</i> › die Aktion <b>„Mit jedem wiederholen“</b> doppelklicken (es muss die mit „jedem“ sein, nicht „Wiederholen“ mit einer Anzahl). Dort muss <b>Dateien</b> bzw. <b>Gefilterte Dateien</b> stehen. <i>Diese Schleife verhindert die Fehlermeldung: Ist keine Sicherung da, passiert einfach nichts.</i></li>' +
         '<li>Suche: <i>Datei bewegen</i> › <b>„Datei bewegen“</b> <b>zwischen</b> „Wiederholen“ und „Wiederholung beenden“ ziehen. Bei „Datei“ muss <b>Wiederholungsobjekt</b> stehen (sonst draufklicken und es auswählen). Auf <b>Ziel</b> klicken › <b>' + z + '</b> wählen. Den Pfeil <b>˅</b> im Baustein aufklappen und <b>Ersetzen</b> bzw. „Überschreiben, falls vorhanden“ einschalten.</li>' +
         '<li><b>Testen:</b> im Notenbuch eine Sicherung speichern (landet in Downloads), dann im Kurzbefehl oben auf <b>▶</b>. Jede Frage nach Zugriff mit <b>Immer erlauben</b> beantworten. Die Datei muss jetzt in ' + z + ' liegen.</li></ol>' +
