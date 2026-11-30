@@ -812,10 +812,13 @@
 <li>Je Nummer wird ein Schnitt gebildet, daraus der Schnitt der Kategorie.</li>
 </ul></details>
 
-<details><summary>9. Auswertung einer Arbeit</summary>
+<details><summary>9. Auswertung einer Arbeit &amp; Statistik aller Arbeiten</summary>
 <ul>
 <li>Knopf <b>Auswertung</b> unter der Spaltenüberschrift: Schnitt, Notenbild, Gesamtpunkteverteilung, <b>angewandter Notenschlüssel</b> und – bei Aufgabenpunkten – die Auswertung je Aufgabe (Zahlen oder Balken).</li>
 <li><b>PDF herunterladen</b>, <b>Drucken</b> oder <b>CSV</b> – wahlweise <b>mit</b> oder <b>ohne Einzelergebnisse</b> (ohne = keine Namen, z. B. zum Zeigen in der Klasse).</li>
+<li><b>📊 Statistik</b> (Knopfleiste über der Tabelle) erstellt ein <b>PDF über alle Klassenarbeiten</b> der Klasse. Auswählen, welche Kategorien hinein sollen (vorausgewählt: Klassenarbeiten/Klausuren; mündliche Noten sind nicht dabei), und ob <b>mit Klarnamen</b> oder <b>anonymisiert</b>.</li>
+<li>Inhalt: <b>Übersicht</b> aller Arbeiten als Zahlentabelle (Datum, Teilnehmende, Schnitt, Anzahl unter 4 bzw. 05 VP und Anzahl je Note – Tendenzen wie 2+, 2, 2– zusammengefasst; in der Kursstufe je Notenpunkt), <b>Notenverteilung im Vergleich</b> als Balken, je Arbeit ein <b>Balkendiagramm mit Zahlentabelle</b> (Anzahl und Anteil je Note) sowie die <b>Ergebnisse je Schüler·in</b> mit ungewichtetem Schnitt.</li>
+<li><b>Anonymisiert</b> stehen statt der Namen „Schüler·in 01, 02 …“; die Nummern werden bei jedem Herunterladen neu und zufällig vergeben, also nicht in der Reihenfolge der Klassenliste. Die Auswahl wird auf dem Gerät gemerkt.</li>
 </ul></details>
 
 <details><summary>10. Schnitte, 1. Halbjahr &amp; Endnote</summary>
@@ -1259,7 +1262,7 @@
     return 'gesamt';
   };
   const KAT_MODI = [['aufgaben', 'Punkte für die Aufgaben'], ['gesamt', 'Gesamtpunkte'], ['note', 'Note direkt eintippen']];
-  const APP_VERSION = '51';
+  const APP_VERSION = '52';
   /* ---------- Sport: Wertungstabellen (Zeit / Weite / Höhe → Note) ---------- */
   const SP_STUF = ['1','1-','1-2','2+','2','2-','2-3','3+','3','3-','3-4','4+','4','4-','4-5','5+','5','5-','5-6','6+'];
   const spBase = n => String(n).replace(/\s+\d+([.,]\d+)?\s*(kg|g)$/i, '').replace(/^\d+\s*m\s+(Hürden)$/i, '$1').trim();      // „Kugel 4 kg“ → „Kugel“, „110 m Hürden“ → „Hürden“
@@ -1648,6 +1651,7 @@
       (hasSport ? '<button class="btn" data-act="geschlecht" type="button" title="Für alle Schüler·innen festlegen, ob die Wertungstabelle für Jungen oder Mädchen gilt">♂/♀ Jungen / Mädchen</button>' : '') +
       '<button class="btn" data-act="sort" type="button">A–Z sortieren</button>' +
       '<button class="btn" data-act="klasse" type="button">Einstellungen</button>' +
+      '<button class="btn" data-act="statistik" type="button" title="Notenverteilung aller Klassenarbeiten als PDF (mit Klarnamen oder anonymisiert)">📊 Statistik</button>' +
       '<button class="btn" data-act="csv" type="button">CSV</button>' +
       '<button class="btn" data-act="print" type="button">Drucken</button></div></div>';
     if (eL){
@@ -3242,16 +3246,20 @@
     };
     return P;
   }
-  function pdfBytes(contentOps){
-    const content = contentOps.join('\n');
+  const pdfBytes = contentOps => pdfDoc([contentOps]);
+  // A4-PDF mit beliebig vielen Seiten (pages = Liste von Zeichenbefehl-Listen)
+  function pdfDoc(pages){
     const objs = [
       '<< /Type /Catalog /Pages 2 0 R >>',
-      '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-      '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>',
+      '<< /Type /Pages /Kids [' + pages.map((_, i) => (5 + 2 * i) + ' 0 R').join(' ') + '] /Count ' + pages.length + ' >>',
       '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
-      '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>',
-      '<< /Length ' + content.length + ' >>\nstream\n' + content + '\nendstream'
+      '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'
     ];
+    pages.forEach((ops, i) => {
+      const content = ops.join('\n');
+      objs.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ' + (6 + 2 * i) + ' 0 R >>');
+      objs.push('<< /Length ' + content.length + ' >>\nstream\n' + content + '\nendstream');
+    });
     let out = '%PDF-1.4\n%âãÏÓ\n'; const offs = [];
     objs.forEach((o, i) => { offs.push(out.length); out += (i + 1) + ' 0 obj\n' + o + '\nendobj\n'; });
     const xref = out.length;
@@ -3390,6 +3398,188 @@
     P = PdfPage(s, M, M); drawAusw(P, k, l, D, W);
     const fname = ('Auswertung_' + k.name + '_' + l.name).replace(/[^\wäöüÄÖÜß-]+/g, '_') + einzelSuffix() + '.pdf';
     download(fname, pdfBytes(P.ops), 'application/pdf');
+  }
+
+
+  /* ---------- Statistik über alle Klassenarbeiten einer Klasse (mehrseitiges PDF) ---------- */
+  let statAnon = false;
+  try { statAnon = localStorage.getItem('notenbuch-statAnon') === '1'; } catch (e) {}
+  const statLs = (k, c) => k.leistungen.filter(l => l.kat === c.id && hasAusw(k, l));
+  const statKats = k => k.kats.filter(c => !isNoteKat(c) && statLs(k, c).length);
+  function openStatistik(k){
+    const cs = statKats(k);
+    if (!cs.length) return openDialog('Statistik – ' + klName(k), '<p>In dieser Klasse gibt es noch keine Klassenarbeiten oder Tests mit eingetragenen Ergebnissen.</p>', [{label:'OK', cls:'primary'}]);
+    const pre = cs.filter(c => /arbeit|klausur|schulaufgabe/i.test(c.name)), def = (pre.length ? pre : cs).map(c => c.id);
+    const h = '<p class="hint" style="margin-top:0">Ein PDF mit der Notenverteilung jeder Arbeit dieser Klasse – als Zahlentabelle und als Balkendiagramm – dazu eine Übersicht aller Arbeiten und die Ergebnisse je Schüler·in.</p>' +
+      '<div class="field"><label>Welche Kategorien?</label>' + cs.map(c => '<div><label class="chk" style="margin:2px 0"><input type="checkbox" class="stKat" value="' + c.id + '"' + (def.includes(c.id) ? ' checked' : '') + '> ' + esc(c.name) +
+        ' <span class="hint" style="margin:0">(' + statLs(k, c).length + ' ' + (statLs(k, c).length === 1 ? 'Arbeit' : 'Arbeiten') + ')</span></label></div>').join('') + '</div>' +
+      '<div class="field"><label>Namen</label><div class="seg"><label><input type="radio" name="stAnon" value="0"' + (statAnon ? '' : ' checked') + '>mit Klarnamen</label>' +
+        '<label><input type="radio" name="stAnon" value="1"' + (statAnon ? ' checked' : '') + '>anonymisiert</label></div>' +
+        '<div class="hint">anonymisiert = statt der Namen „Schüler·in 01, 02 …“ – die Nummern werden bei jedem Herunterladen zufällig vergeben (nicht in der Reihenfolge der Klassenliste).</div></div>' +
+      '<div class="skvmsg" id="stMsg"></div>';
+    openDialog('Statistik aller Klassenarbeiten – ' + klName(k), h, [{label:'PDF herunterladen', cls:'primary', onClick:() => {
+      const ids = [...dlg.querySelectorAll('.stKat:checked')].map(x => x.value);
+      if (!ids.length){ dq('#stMsg').textContent = 'Bitte mindestens eine Kategorie auswählen.'; return false; }
+      statPdf(k, ids, statAnon);
+      dq('#stMsg').textContent = '✓ PDF erstellt' + (statAnon ? ' (anonymisiert)' : ' (mit Klarnamen)');
+      return false;
+    }}, {label:'Schließen'}]);
+    dlg.querySelectorAll('input[name=stAnon]').forEach(r => r.addEventListener('change', () => { statAnon = r.value === '1'; try { localStorage.setItem('notenbuch-statAnon', statAnon ? '1' : '0'); } catch (e) {} }));
+  }
+
+  function statPdf(k, katIds, anon){
+    const items = k.leistungen.filter(l => katIds.includes(l.kat) && hasAusw(k, l))
+      .map(l => ({l, c:k.kats.find(c => c.id === l.kat), D:auswData(k, l)}))
+      .sort((a, b) => k.kats.indexOf(a.c) - k.kats.indexOf(b.c));
+    if (!items.length) return;
+    const kurs = k.stufe === 'kurs', gname = kurs ? 'VP' : 'Note', MUT = '#667085', LINE = '#e3e6ec', BG = '#f5f6f8', INK = '#1d2330', ZERO = '#c4c9d2', ZEBRA = '#fafbfc';
+    const M = 28, W = 595.28 - 2 * M, PH = 841.89 - 2 * M - 16, dig = kurs ? 1 : 2;
+    const pages = []; let P, y = 0;
+    const newPage = () => { P = PdfPage(1, M, M); pages.push(P); y = 0; };
+    const need = h => { if (y + h > PH){ newPage(); return true; } return false; };
+    const fit = (t, size, w, bold) => { t = String(t); if (P.measure(t, size, bold) <= w) return t; while (t.length > 1 && P.measure(t + '…', size, bold) > w) t = t.slice(0, -1); return t + '…'; };
+    const section = (t, sub, min) => { need(min || 60); if (y > 0) y += 8; P.text(0, y + 11, t, 11.5, {bold:true}); if (sub) P.text(W, y + 11, fit(sub, 6.8, W - P.measure(t, 11.5, true) - 12), 6.8, {align:'right', color:MUT}); y += 18; };
+    // Namen bzw. zufällige Nummern
+    const order = k.schueler.map((s, i) => i);
+    let nameOf = i => k.schueler[i].name;
+    if (anon){
+      const rnd = new Uint32Array(order.length); crypto.getRandomValues(rnd);
+      order.sort((a, b) => rnd[a] - rnd[b]);
+      const nr = {}; order.forEach((i, j) => nr[i] = j + 1);
+      nameOf = i => 'Schüler·in ' + String(nr[i]).padStart(2, '0');
+    }
+    // ganze Noten (Mittelstufe: Tendenzen zusammengefasst) bzw. Notenpunkte
+    const cols = kurs ? Array.from({length:16}, (_, i) => 15 - i).map(v => ({label:String(v).padStart(2, '0'), v, hit:g => Math.round(g.v) === v}))
+      : [1, 2, 3, 4, 5, 6].map(v => ({label:String(v), v, hit:g => faceOf('mittel', g.v) === v}));
+    const BAND = kurs ? {1:'15–13 VP', 2:'12–10 VP', 3:'09–07 VP', 4:'06–04 VP', 5:'03–01 VP', 6:'00 VP'} : {1:'Note 1', 2:'Note 2', 3:'Note 3', 4:'Note 4', 5:'Note 5', 6:'Note 6'};
+    const fg = f => (f === 1 || f >= 5) ? '#fff' : '#1f2328';
+
+    // Kopf
+    newPage();
+    const kn = [...new Set(items.map(it => it.c.name))].join(' · ');
+    P.text(0, 16, fit('Statistik: ' + kn, 16, W, true), 16, {bold:true}); y = 22;
+    const meta = klName(k) + ' · ' + stufeName(k.stufe) + ' · ' + k.schueler.length + ' Schüler·innen · ' + items.length + (items.length === 1 ? ' Arbeit' : ' Arbeiten') +
+      ' · ' + (anon ? 'anonymisiert' : 'mit Klarnamen') + ' · erstellt am ' + new Date().toLocaleDateString('de-DE');
+    P.wrap(meta, 7.5, W, false).forEach(t => { P.text(0, y + 8, t, 7.5, {color:MUT}); y += 10; });
+
+    // 1) Übersicht (Zahlentabelle)
+    section('Übersicht', kurs ? 'Anzahl je Notenpunktzahl' : 'Anzahl je Note – Tendenzen zusammengefasst (z. B. 2+, 2, 2– -> 2)');
+    const fx = [['Datum', 46], ['Teiln.', 34], ['Ø ' + gname, 34], [kurs ? 'unter 05' : 'unter 4', 36]];
+    const gw = kurs ? 18 : 30, nameW = W - fx.reduce((a, c) => a + c[1], 0) - gw * cols.length, rh = 14;
+    const ovHead = () => {
+      P.text(2, y + 9.5, 'ARBEIT', 6, {bold:true, color:MUT});
+      let x = nameW; fx.forEach(c => { P.text(x + c[1] / 2, y + 9.5, c[0].toUpperCase(), 6, {align:'center', bold:true, color:MUT}); x += c[1]; });
+      cols.forEach((c, i) => { const cc = gradeColors(k.stufe, c.v); P.rect(x + gw * i + 1, y + 1.5, gw - 2, 11, cc.bg, 3); P.text(x + gw * i + gw / 2, y + 9.6, c.label, 7, {align:'center', bold:true, color:cc.fg}); });
+      y += rh; P.line(0, y, W, y, LINE);
+    };
+    ovHead();
+    items.forEach((it, j) => {
+      if (need(rh)) ovHead();
+      const D = it.D; if (j % 2) P.rect(0, y, W, rh, ZEBRA);
+      P.text(2, y + 9.6, fit(it.l.name, 7.5, nameW - 6, true), 7.5, {bold:true});
+      const v = [it.l.datum ? fmtDate(it.l.datum) : '–', D.ok.length + ' / ' + k.schueler.length, D.avgG != null ? num(D.avgG, dig) : '–', D.under];
+      let x = nameW; fx.forEach((c, i) => { P.text(x + c[1] / 2, y + 9.6, v[i], 7.5, {align:'center', bold:i === 2}); x += c[1]; });
+      cols.forEach((c, i) => { const n = D.ok.filter(r => c.hit(r.g)).length; P.text(x + gw * i + gw / 2, y + 9.6, n, 7.5, {align:'center', bold:!!n, color:n ? INK : ZERO}); });
+      y += rh; P.line(0, y, W, y, LINE);
+    });
+
+    // 2) Vergleich als gestapelte Balken (Anteile)
+    section('Notenverteilung im Vergleich', 'Balken = 100 % der Teilnehmenden · Zahl im Balken = Anzahl', 60);
+    const lw = Math.min(150, W * 0.28), bw = W - lw, bh = 14;
+    let lx = lw;
+    for (let f = 1; f <= 6; f++){ P.rect(lx, y + 1.5, 8, 8, SM_FARBE[f], 2); P.text(lx + 11, y + 8.5, BAND[f], 6.5, {color:MUT}); lx += P.measure(BAND[f], 6.5) + 24; }
+    y += 15;
+    items.forEach(it => {
+      need(bh + 4);
+      const D = it.D, tot = D.ok.length;
+      P.text(0, y + 9.6, fit(it.l.name, 7.5, lw - 8, false), 7.5);
+      P.rect(lw, y, bw, bh, BG, 3);
+      let x = lw;
+      for (let f = 1; f <= 6; f++){
+        const n = D.ok.filter(r => faceOf(k.stufe, r.g.v) === f).length; if (!n || !tot) continue;
+        const w = bw * n / tot;
+        P.rect(x + 0.75, y, Math.max(0.6, w - 1.5), bh, SM_FARBE[f], 2.5);
+        if (w > 12) P.text(x + w / 2, y + 9.6, n, 7, {align:'center', bold:true, color:fg(f)});
+        x += w;
+      }
+      y += bh + 4;
+    });
+
+    // 3) je Arbeit: Balkendiagramm + Zahlentabelle
+    section('Notenverteilung je Arbeit', 'Balkendiagramm und Zahlentabelle', 170);
+    items.forEach(it => {
+      const D = it.D, gd = D.gradeDist, ox = 8, IW = W - 16, lw2 = 44, cw = (IW - lw2) / gd.length, chartH = 66, blockH = 148;
+      if (need(blockH + 8)) y += 0;
+      P.rect(0, y, W, blockH, null, 6, LINE);
+      let yy = y + 6;
+      const right = it.c.name + (it.l.datum ? ' · ' + fmtDate(it.l.datum) : '');
+      P.text(ox + IW, yy + 9, right, 7, {align:'right', color:MUT});
+      P.text(ox, yy + 9, fit(it.l.name, 10.5, IW - P.measure(right, 7) - 14, true), 10.5, {bold:true}); yy += 14;
+      const m2 = 'teilgenommen: ' + D.ok.length + ' von ' + k.schueler.length + ' · Ø ' + gname + ' ' + (D.avgG != null ? num(D.avgG, dig) : '–') +
+        (D.pts && D.avgP != null ? ' · Ø Punkte ' + num(D.avgP, 1) + ' von ' + num(D.R.total) + ' (' + num(D.avgP / D.R.total * 100, 0) + ' %)' : '') +
+        ' · unter ' + (kurs ? '05 VP' : '4') + ': ' + D.under + (D.pts ? ' · Notenschlüssel: ' + keySummary(k.stufe, it.l.key) : '');
+      P.text(ox, yy + 7, fit(m2, 6.8, IW, false), 6.8, {color:MUT}); yy += 11;
+      // Balkendiagramm (Säulen über den Spalten der Tabelle)
+      const mx = Math.max(1, ...gd.map(g => g.n)), base = yy + chartH, bwid = Math.min(cw * 0.62, 24);
+      P.text(ox, yy + 9, 'Anzahl', 6.5, {bold:true, color:MUT});
+      for (let t = mx % 2 ? 2 : 1; t <= 2; t++){ const gy = base - (chartH - 12) * t / 2; P.line(ox + lw2, gy, ox + IW, gy, '#f0f1f4', 0.4); P.text(ox + lw2 - 4, gy + 2, mx * t / 2, 5.5, {align:'right', color:MUT}); }
+      P.line(ox + lw2, base, ox + IW, base, LINE, 0.7);
+      gd.forEach((g, i) => {
+        if (!g.n) return;
+        const cx = ox + lw2 + cw * i + cw / 2, hgt = g.n / mx * (chartH - 12);
+        P.rect(cx - bwid / 2, base - hgt, bwid, hgt, SM_FARBE[faceOf(k.stufe, g.v)], Math.min(3, bwid / 3));
+        P.text(cx, base - hgt - 2.5, g.n, 7, {align:'center', bold:true});
+      });
+      yy = base + 4;
+      // Zahlentabelle
+      [[gname, 8.6], ['Anzahl', 22.5], ['Anteil', 34]].forEach(a => P.text(ox, yy + a[1], a[0], 6.5, {bold:true, color:MUT}));
+      gd.forEach((g, i) => {
+        const x = ox + lw2 + cw * i, cx = x + cw / 2, cc = gradeColors(k.stufe, g.v);
+        P.rect(x + 1, yy, cw - 2, 12, cc.bg, 3); P.text(cx, yy + 8.6, g.label, gd.length > 13 ? 6.8 : 7.5, {align:'center', bold:true, color:cc.fg});
+        P.text(cx, yy + 22.5, g.n, 7.5, {align:'center', bold:!!g.n, color:g.n ? INK : ZERO});
+        P.text(cx, yy + 34, D.ok.length ? num(g.n / D.ok.length * 100, 0) + ' %' : '–', 6.2, {align:'center', color:g.n ? MUT : ZERO});
+      });
+      y += blockH + 8;
+    });
+
+    // 4) Ergebnisse je Schüler·in
+    section('Ergebnisse je Schüler·in', (anon ? 'anonymisiert – Nummern zufällig vergeben · ' : '') + 'Ø = ungewichteter Schnitt der aufgeführten Arbeiten · n. m. = nicht mitgeschrieben', 130);
+    const nw = anon ? 74 : 120, aw = 38, mcw = (W - nw - aw) / items.length, mrh = 12.5, hh = 22;
+    const mHead = () => {
+      P.text(2, y + hh - 5, anon ? 'NUMMER' : 'NAME', 6, {bold:true, color:MUT});
+      items.forEach((it, i) => {
+        const ls = P.wrap(it.l.name, 6, mcw - 3, true); let L = ls.slice(0, 2);
+        if (ls.length > 2) L[1] = L[1] + ' ' + ls.slice(2).join(' ');
+        L = L.map(t => fit(t, 6, mcw - 3, true));
+        L.forEach((t, j) => P.text(nw + mcw * i + mcw / 2, y + hh - 5 - (L.length - 1 - j) * 7, t, 6, {align:'center', bold:true, color:MUT}));
+      });
+      P.text(nw + mcw * items.length + aw / 2, y + hh - 5, 'Ø', 7, {align:'center', bold:true, color:MUT});
+      y += hh; P.line(0, y, W, y, LINE);
+    };
+    mHead();
+    order.forEach((i, j) => {
+      if (need(mrh)) mHead();
+      if (j % 2) P.rect(0, y, W, mrh, ZEBRA);
+      P.text(2, y + 8.8, fit(nameOf(i), 7.3, nw - 6, false), 7.3);
+      const vs = [];
+      items.forEach((it, c) => {
+        const r = it.D.res[i], cx = nw + mcw * c + mcw / 2;
+        if (r && r.ok){ vs.push(r.g.v); const cc = gradeColors(k.stufe, r.g.v), pw = Math.min(mcw - 4, 30); P.rect(cx - pw / 2, y + 1.6, pw, mrh - 3.2, cc.bg, 3); P.text(cx, y + 8.6, r.g.label, 7, {align:'center', bold:true, color:cc.fg}); }
+        else if (r && r.skip) P.text(cx, y + 8.6, 'n. m.', 6, {align:'center', color:MUT});
+        else P.text(cx, y + 8.6, '–', 7, {align:'center', color:ZERO});
+      });
+      if (vs.length) P.text(nw + mcw * items.length + aw / 2, y + 8.8, num(vs.reduce((a, b) => a + b, 0) / vs.length, dig), 7.3, {align:'center', bold:true});
+      y += mrh; P.line(0, y, W, y, LINE);
+    });
+
+    // Fußzeile auf jeder Seite
+    pages.forEach((p, i) => {
+      p.line(0, PH + 6, W, PH + 6, LINE, 0.5);
+      p.text(0, PH + 14, 'Statistik ' + klName(k) + (anon ? ' (anonymisiert)' : '') + ' · Notenbuch - created by Markus Seitz', 6, {color:MUT});
+      p.text(W, PH + 14, 'Seite ' + (i + 1) + ' von ' + pages.length, 6, {align:'right', color:MUT});
+    });
+    const fname = ('Statistik_' + k.name + (k.fach ? '_' + k.fach : '') + '_' + kn).replace(/[^\wäöüÄÖÜß-]+/g, '_') + (anon ? '_anonymisiert' : '') + '.pdf';
+    download(fname, pdfDoc(pages.map(p => p.ops)), 'application/pdf');
   }
 
   /* ---------- Auswertung drucken (Druckansicht, eine Seite, farbig) ---------- */
@@ -3672,6 +3862,7 @@
       else if (a === 'klasse') openKlasse(k);
       else if (a === 'sort'){ k.schueler.sort((x, y) => x.name.localeCompare(y.name, 'de')); saveDB(); renderBuch(); }
       else if (a === 'csv') exportCsv(k);
+      else if (a === 'statistik') openStatistik(k);
       else if (a === 'print') window.print();
       return;
     }
