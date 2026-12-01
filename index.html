@@ -190,6 +190,11 @@
   .gseg label{min-width:38px;flex:none;padding:4px 8px}
   table.gb tr td.pc.struck{background-image:linear-gradient(to top right,transparent calc(50% - 1px),rgba(30,35,45,.55) calc(50% - 1px),rgba(30,35,45,.45) calc(50% + 1px),transparent calc(50% + 1px))!important;opacity:.7}
   table.gb [data-zu]{display:none}
+  table.gb [data-gzu]{display:none}
+  table.gb th.gh .catzu{border:1px solid var(--line);background:#fff;border-radius:5px;width:20px;height:20px;line-height:16px;padding:0;margin-right:4px;font-size:11px;color:var(--muted);cursor:pointer;vertical-align:2px}
+  table.gb th.gh .catzu:hover{color:var(--accent);border-color:var(--accent)}
+  table.gb th.gh.gzu{min-width:60px}
+  table.gb th.gh .gzn{display:inline-block;margin-left:4px;font-size:10px;font-weight:700;background:var(--kb, var(--accent));color:#fff;border-radius:999px;padding:0 6px;line-height:15px;vertical-align:3px}
   table.gb [data-zuavg]{border-left:2px solid var(--kb, #c9d3ea)}
   /* eingeklappt: schmale Spalten mit Umbruch, damit alle Schnitte nebeneinander passen */
   table.gb th.cat[data-zucat]{white-space:normal;width:86px;min-width:72px;max-width:104px;padding:5px 4px;line-height:1.25;letter-spacing:0}
@@ -818,6 +823,7 @@
 
 <details><summary>8. Mündliche Noten (Smileys)</summary>
 <ul>
+<li><b>Einzelne Nummern einklappen:</b> Neben der Nummer (z. B. „1“) steht <b>▾</b>. Antippen klappt nur diese Nummer ein – alle Einzelnoten des Zeitraums verschwinden, nur <b>Ø 1</b> bleibt sichtbar; das Zählerkästchen zeigt, wie viele Noten eingeklappt sind. <b>▸</b> klappt wieder aus. Beim Eintragen neuer Noten über „+“ einer eingeklappten Nummer klappt sie automatisch auf. Die Einstellung merkt sich das Gerät.</li>
 <li>„+“ an der Kategorie „Mündlich“ › eine <b>Nummer</b> wählen (mündliche Note 1, 2, …).</li>
 <li>Unter der Nummer mit „+“ einen <b>Termin</b> anlegen (Datum = heute, änderbar). Beim Antippen eines Feldes erscheint für <b>alle</b> Schüler·innen die Smiley-Auswahl: 1 dunkelgrün (lachend) bis 6 rot (weinend). Ein Feld enthält immer nur den zuletzt gewählten Smiley.</li>
 <li>Je Nummer wird ein Schnitt gebildet, daraus der Schnitt der Kategorie.</li>
@@ -1251,6 +1257,7 @@
   };
   function startEntry(k, c, nr){
     if (entry) finishEntry(true);
+    if (zuGet(gzuKey(c, nr))) zuToggle(gzuKey(c, nr));
     const l = {id:uid(), name:'', datum:today(), kat:c.id, gruppe:nr, gew:1, typ:'note', key:null, werte:{}};
     k.leistungen.push(l); entry = {kid:k.id, lid:l.id, neu:true};
     saveDB(); renderBuch(); scrollToEntry();
@@ -1288,7 +1295,7 @@
     return 'gesamt';
   };
   const KAT_MODI = [['aufgaben', 'Punkte für die Aufgaben'], ['gesamt', 'Gesamtpunkte'], ['note', 'Note direkt eintippen']];
-  const APP_VERSION = '60';
+  const APP_VERSION = '61';
   /* ---------- Sport: Wertungstabellen (Zeit / Weite / Höhe → Note) ---------- */
   const SP_STUF = ['1','1-','1-2','2+','2','2-','2-3','3+','3','3-','3-4','4+','4','4-','4-5','5+','5','5-','5-6','6+'];
   const spBase = n => String(n).replace(/\s+\d+([.,]\d+)?\s*(kg|g)$/i, '').replace(/^\d+\s*m\s+(Hürden)$/i, '$1').trim();      // „Kugel 4 kg“ → „Kugel“, „110 m Hürden“ → „Hürden“
@@ -1653,6 +1660,8 @@
   // Ein-/Ausklappen von Kategorien – Ansichtseinstellung nur auf diesem Gerät
   let ZUMAP = {}; try { ZUMAP = JSON.parse(localStorage.getItem('notenbuch-zu') || '{}') || {}; } catch (e) { ZUMAP = {}; }
   const zuGet = id => !!ZUMAP[id];
+  const gzuKey = (c, nr) => 'g:' + c.id + ':' + nr;   // eingeklappte Nummer (z. B. Mündlich 1)
+  const gzuGet = (c, g) => g.ls.length > 0 && zuGet(gzuKey(c, g.nr));
   const zuToggle = id => { if (ZUMAP[id]) delete ZUMAP[id]; else ZUMAP[id] = 1; try { localStorage.setItem('notenbuch-zu', JSON.stringify(ZUMAP)); } catch (e) {} };
   const catCount = (k, c) => k.leistungen.filter(l => l.kat === c.id).length;
   function repairSport29(){
@@ -1764,10 +1773,11 @@
     k.kats.forEach(c => { const h0 = h.length;
       if (isNoteKat(c)){
         if (!G[c.id].length) h += '<th rowspan="2" class="emptycat catstart">noch keine Noten – „+“ klicken</th>';
-        G[c.id].forEach((g, i) => h += '<th colspan="' + (g.ls.length + 1) + '" class="gh' + (i === 0 ? ' catstart' : ' gstart') + '">' +
-          '<span class="gnr" data-grp="' + c.id + ':' + g.nr + '" title="Termine von ' + esc(c.name) + ' ' + g.nr + ' anzeigen">' + g.nr + '</span>' +
+        G[c.id].forEach((g, i) => { const gz = gzuGet(c, g); h += '<th colspan="' + (gz ? 1 : g.ls.length + 1) + '" class="gh' + (gz ? ' gzu' : '') + (i === 0 ? ' catstart' : ' gstart') + '">' +
+          (g.ls.length ? '<button type="button" class="catzu noprint" data-zutoggle="' + gzuKey(c, g.nr) + '" title="' + (gz ? 'Ausklappen: alle ' + g.ls.length + ' Noten von ' + esc(c.name) + ' ' + g.nr + ' zeigen' : 'Einklappen: nur Ø ' + g.nr + ' zeigen') + '">' + (gz ? '▸' : '▾') + '</button>' : '') +
+          '<span class="gnr" data-grp="' + c.id + ':' + g.nr + '" title="Termine von ' + esc(c.name) + ' ' + g.nr + ' anzeigen">' + g.nr + '</span>' + (gz ? '<span class="gzn">' + g.ls.length + '</span>' : '') +
           '<button type="button" class="grpadd noprint" data-addgrp="' + c.id + ':' + g.nr + '" title="Weitere Noten zu ' + g.nr + ' hinzufügen">+</button>' +
-          '<small>' + rangeText(g.ls) + '</small></th>');
+          '<small>' + rangeText(g.ls) + '</small></th>'; });
       } else {
         const L = byKat(c);
         if (!L.length) h += '<th rowspan="2" class="emptycat catstart">noch keine Einträge – „+“ klicken</th>';
@@ -1782,10 +1792,10 @@
     // Kopfzeile 3: Datum je Termin + Ø der Nummer
     k.kats.forEach(c => {
       if (!isNoteKat(c)) return; const h0 = h.length;
-      G[c.id].forEach((g, i) => {
-        g.ls.forEach((l, j) => h += '<th class="dh' + (i === 0 && j === 0 ? ' catstart' : j === 0 ? ' gstart' : '') + ecls(l) + '" data-term="' + l.id + '" title="' + esc(l.name || 'Termin') + ' – klicken zum Bearbeiten">' +
+      G[c.id].forEach((g, i) => { const gz = gzuGet(c, g), gs = gz ? (i === 0 ? ' catstart' : ' gstart') : '';
+        g.ls.forEach((l, j) => h += '<th' + (gz ? ' data-gzu' : '') + ' class="dh' + (i === 0 && j === 0 ? ' catstart' : j === 0 ? ' gstart' : '') + ecls(l) + '" data-term="' + l.id + '" title="' + esc(l.name || 'Termin') + ' – klicken zum Bearbeiten">' +
           (l.datum ? l.datum.slice(8, 10) + '.' + l.datum.slice(5, 7) + '.' : '–') + (+l.gew !== 1 ? '<small>×' + num(l.gew) + '</small>' : '') + '</th>');
-        h += '<th class="gavgh" data-rund="g:' + c.id + '" title="' + rundTitel(grpRund(c)) + '">Ø ' + g.nr + rundTag(grpRund(c)) + '</th>';
+        h += '<th class="gavgh' + gs + '" data-rund="g:' + c.id + '" title="' + rundTitel(grpRund(c)) + '">Ø ' + g.nr + rundTag(grpRund(c)) + '</th>';
       });
       tagKc(h0, c);
     });
@@ -1795,9 +1805,9 @@
       k.kats.forEach(c => { const h0 = h.length;
         if (isNoteKat(c)){
           if (!G[c.id].length) h += '<td class="catstart"></td>';
-          G[c.id].forEach((g, i) => {
-            g.ls.forEach((l, j) => h += '<td class="tcell' + (i === 0 && j === 0 ? ' catstart' : j === 0 ? ' gstart' : '') + ecls(l) + '" data-term="' + l.id + '" id="tc-' + l.id + '-' + s.id + '"></td>');
-            h += '<td class="gavgc" id="ga-' + c.id + '-' + g.nr + '-' + s.id + '"></td>';
+          G[c.id].forEach((g, i) => { const gz = gzuGet(c, g), gs = gz ? (i === 0 ? ' catstart' : ' gstart') : '';
+            g.ls.forEach((l, j) => h += '<td' + (gz ? ' data-gzu' : '') + ' class="tcell' + (i === 0 && j === 0 ? ' catstart' : j === 0 ? ' gstart' : '') + ecls(l) + '" data-term="' + l.id + '" id="tc-' + l.id + '-' + s.id + '"></td>');
+            h += '<td class="gavgc' + gs + '" id="ga-' + c.id + '-' + g.nr + '-' + s.id + '"></td>';
           });
         } else {
           const L = byKat(c);
@@ -1820,9 +1830,9 @@
     k.kats.forEach(c => { const h0 = h.length;
       if (isNoteKat(c)){
         if (!G[c.id].length) h += '<td class="catstart"></td>';
-        G[c.id].forEach((g, i) => {
-          g.ls.forEach((l, j) => h += '<td id="f-' + l.id + '" class="' + (i === 0 && j === 0 ? 'catstart' : j === 0 ? 'gstart' : '') + '"></td>');
-          h += '<td class="gavgc" id="gf-' + c.id + '-' + g.nr + '"></td>';
+        G[c.id].forEach((g, i) => { const gz = gzuGet(c, g), gs = gz ? (i === 0 ? ' catstart' : ' gstart') : '';
+          g.ls.forEach((l, j) => h += '<td' + (gz ? ' data-gzu' : '') + ' id="f-' + l.id + '" class="' + (i === 0 && j === 0 ? 'catstart' : j === 0 ? 'gstart' : '') + '"></td>');
+          h += '<td class="gavgc' + gs + '" id="gf-' + c.id + '-' + g.nr + '"></td>';
         });
       } else {
         const L = byKat(c);
