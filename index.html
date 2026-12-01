@@ -855,6 +855,7 @@
 <li>Reiter <b>Sitzplan</b> › Klasse wählen. Namen per Ziehen anordnen; die <b>Tafel</b> ist unten.</li>
 <li>Über dem Namen: Symbol antippen › <b>Foto aufnehmen</b> (Kamera am iPad) oder <b>vorhandenes Bild</b> wählen. Fotos bleiben auf dem Gerät (verschlüsselt, wenn ein Passwort gesetzt ist).</li>
 <li>Namen antippen (ohne Ziehen) öffnet Notizen und Einstellungen der Person.</li>
+<li><b>Namen: ganzer Name / nur Vorname</b> (oben in der Leiste) – gilt für diese Klasse und auch beim Drucken. Haben zwei Schüler·innen denselben Vornamen, steht der Anfangsbuchstabe des Nachnamens dahinter (z. B. „Anna B.“). Funktioniert mit „Vorname Nachname“ und „Nachname, Vorname“.</li>
 </ul></details>
 
 <details><summary>12. Notenschlüssel-Rechner</summary>
@@ -1295,7 +1296,7 @@
     return 'gesamt';
   };
   const KAT_MODI = [['aufgaben', 'Punkte für die Aufgaben'], ['gesamt', 'Gesamtpunkte'], ['note', 'Note direkt eintippen']];
-  const APP_VERSION = '61';
+  const APP_VERSION = '62';
   /* ---------- Sport: Wertungstabellen (Zeit / Weite / Höhe → Note) ---------- */
   const SP_STUF = ['1','1-','1-2','2+','2','2-','2-3','3+','3','3-','3-4','4+','4','4-','4-5','5+','5','5-','5-6','6+'];
   const spBase = n => String(n).replace(/\s+\d+([.,]\d+)?\s*(kg|g)$/i, '').replace(/^\d+\s*m\s+(Hürden)$/i, '$1').trim();      // „Kugel 4 kg“ → „Kugel“, „110 m Hürden“ → „Hürden“
@@ -4388,6 +4389,16 @@
      Sitzplan
      ============================================================ */
   const dispName = n => { const m = String(n).split(/,\s*/); return m.length > 1 && m[1] ? m[1] + ' ' + m[0] : n; };
+  // Sitzplan: ganzer Name oder nur Vorname („Nachname, Vorname“ oder „Vorname Nachname“);
+  // gleiche Vornamen in der Klasse bekommen den Anfangsbuchstaben des Nachnamens (Anna B.)
+  const splitName = n => { n = String(n).trim(); const m = n.split(/,\s*/);
+    if (m.length > 1 && m[1]) return {vor:m[1].trim(), nach:m[0].trim()};
+    const w = n.split(/\s+/); return {vor:w[0], nach:w.slice(1).join(' ')}; };
+  function sitzName(k, s){
+    if (!sitzOf(k).vorname) return dispName(s.name);
+    const me = splitName(s.name), same = k.schueler.filter(x => x.id !== s.id && splitName(x.name).vor.toLowerCase() === me.vor.toLowerCase());
+    return same.length && me.nach ? me.vor + ' ' + me.nach[0].toUpperCase() + '.' : me.vor;
+  }
   const AVATAR = '<svg viewBox="0 0 64 64" class="ava-ph"><circle cx="32" cy="32" r="32" fill="#e3e8f2"/><circle cx="32" cy="25" r="11" fill="#b5bfd3"/><path d="M12 54c3-11 11-16 20-16s17 5 20 16" fill="#b5bfd3"/></svg>';
   let sitzFull = false;
   function sitzOf(k){
@@ -4411,27 +4422,28 @@
     const sp = sitzOf(k);
     const placed = k.schueler.filter(s => sp.pos[s.id]), free = k.schueler.filter(s => !sp.pos[s.id]);
     let h = '<div class="sitzhead noprint"><div><h2 style="margin:0">Sitzplan ' + esc(klName(k)) + '</h2><div class="summary" style="margin:2px 0 0">' + placed.length + ' von ' + k.schueler.length + ' platziert · Namen auf den Plan ziehen, Foto-Symbol antippen für ein Foto</div></div>' +
-      '<div class="toolbar"><label class="chk" style="margin:0 6px 0 0"><input type="checkbox" id="spRaster"' + (sp.raster ? ' checked' : '') + '> am Raster ausrichten</label>' +
+      '<div class="toolbar"><label class="chk" style="margin:0 6px 0 0">Namen: <select id="spName" style="margin-left:4px"><option value="0"' + (sp.vorname ? '' : ' selected') + '>ganzer Name</option><option value="1"' + (sp.vorname ? ' selected' : '') + '>nur Vorname</option></select></label>' +
+      '<label class="chk" style="margin:0 6px 0 0"><input type="checkbox" id="spRaster"' + (sp.raster ? ' checked' : '') + '> am Raster ausrichten</label>' +
       '<button class="btn" type="button" data-sp="auto">Automatisch anordnen</button>' +
       '<button class="btn" type="button" data-sp="clear">Alle zurücklegen</button>' +
       '<button class="btn" type="button" data-sp="full">' + (sitzFull ? 'Vollbild beenden' : 'Vollbild') + '</button>' +
       '<button class="btn" type="button" data-sp="print">Drucken</button></div></div>' +
       '<div class="printhead"><h1>Sitzplan ' + esc(k.name) + '</h1></div>' +
       '<div class="sitzwrap"><div class="sboard" id="sbBoard"><div class="tafel">Tafel</div>' +
-      placed.map(s => card(s, sp.pos[s.id])).join('') +
+      placed.map(s => card(k, s, sp.pos[s.id])).join('') +
       (k.schueler.length ? '' : '<div class="sbempty">Diese Klasse hat noch keine Schüler·innen.</div>') +
       '</div><div class="stray noprint" id="sbTray"><div class="lbl">Noch ohne Platz (' + free.length + ')</div>' +
-      (free.length ? free.map(s => '<div class="tcard" data-tsid="' + s.id + '"><span class="tava" data-ava="' + s.id + '">' + AVATAR + '</span><span>' + esc(dispName(s.name)) + '</span></div>').join('') : '<div class="hint">Alle sitzen. 👍</div>') +
+      (free.length ? free.map(s => '<div class="tcard" data-tsid="' + s.id + '"><span class="tava" data-ava="' + s.id + '">' + AVATAR + '</span><span>' + esc(sitzName(k, s)) + '</span></div>').join('') : '<div class="hint">Alle sitzen. 👍</div>') +
       '<div class="hint" style="margin-top:8px">Zum Entfernen eine Karte vom Plan hierher ziehen. Namen antippen für Notizen.</div></div></div>';
     main.innerHTML = h;
     main.classList.toggle('sitzfull', sitzFull);
     document.body.classList.toggle('noscroll', sitzFull);
     loadAvatars(k);
   }
-  function card(s, p){
+  function card(k, s, p){
     return '<div class="scard" data-sid="' + s.id + '" style="left:' + (p.x * 100) + '%;top:' + (p.y * 100) + '%">' +
       '<button type="button" class="sava" data-ava="' + s.id + '" title="Foto aufnehmen oder auswählen">' + AVATAR + '<span class="cam">📷</span></button>' +
-      '<div class="sname">' + esc(dispName(s.name)) + (s.notiz ? ' <span class="nicon">📝</span>' : '') + '</div></div>';
+      '<div class="sname" title="' + esc(dispName(s.name)) + '">' + esc(sitzName(k, s)) + (s.notiz ? ' <span class="nicon">📝</span>' : '') + '</div></div>';
   }
   async function loadAvatars(k){
     const urls = await Promise.all(k.schueler.map(s => fotoGet(s.id).catch(() => null)));
@@ -4513,7 +4525,8 @@
   };
   $('sitzMain').addEventListener('pointerup', endDrag);
   $('sitzMain').addEventListener('pointercancel', endDrag);
-  $('sitzMain').addEventListener('change', e => { if (e.target.id === 'spRaster'){ const k = aktKlasse(); if (k){ sitzOf(k).raster = e.target.checked; saveDB(); } } });
+  $('sitzMain').addEventListener('change', e => { if (e.target.id === 'spName'){ const k = aktKlasse(); if (k){ const sp = sitzOf(k); if (e.target.value === '1') sp.vorname = true; else delete sp.vorname; saveDB(); renderSitz(); } return; }
+    if (e.target.id === 'spRaster'){ const k = aktKlasse(); if (k){ sitzOf(k).raster = e.target.checked; saveDB(); } } });
   $('sitzMain').addEventListener('click', e => {
     const b = e.target.closest('[data-sp]'); if (!b) return;
     const k = aktKlasse(); if (!k) return; const sp = sitzOf(k), a = b.dataset.sp;
