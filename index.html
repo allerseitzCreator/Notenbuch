@@ -341,6 +341,9 @@
   .atools select{width:auto}
   dialog.xwide{width:min(1100px,97vw)}
   .modi{display:flex;flex-direction:column;gap:6px}
+  table.gb th[data-rund]{cursor:pointer}
+  table.gb th[data-rund]:hover{box-shadow:inset 0 0 0 2px rgba(31,95,191,.35)}
+  .rtag{display:block;width:max-content;margin:3px auto 0;padding:0 5px;border-radius:7px;background:#fff;border:1px solid #c9d3ea;font-size:9.5px;font-weight:700;line-height:15px;color:var(--accent);white-space:nowrap}
   .modus{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer;font-weight:400}
   .modus:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
   .modus input{margin-top:3px}
@@ -770,7 +773,7 @@
 <ul>
 <li><b>+ Klasse / Kurs</b>: Name (z. B. 7a), <b>Fach</b> (mit Vorschlägen) und Stufe wählen: <b>Mittelstufe</b> (Noten 1–6) oder <b>Kursstufe</b> (0–15 Punkte).</li>
 <li><b>Kategorien</b> (z. B. Klassenarbeiten, Mündlich, Tests) mit <b>Gewichtung als Verhältnis</b>, z. B. 2 : 1 oder 4 : 5. Die Prozentwerte werden angezeigt.</li>
-<li><b>Mit den Schnitten weiterrechnen:</b> exakt, nach der 1. Nachkommastelle abbrechen oder auf 1 bzw. 2 Nachkommastellen runden.</li>
+<li><b>Mit den Schnitten weiterrechnen:</b> exakt, nach der 1. Nachkommastelle abbrechen oder auf 1 bzw. 2 Nachkommastellen runden. Das ist die Voreinstellung für alle Kategorie-Schnitte; einzelne Schnitte lassen sich in der Tabelle abweichend einstellen (siehe 10.).</li>
 <li><b>Zeugnisnoten:</b> Halbjahresgrenze, Rundung für 1. HJ und Endnote (Viertel, halbe, ganze Noten) und die Regel bei genau ,5 (mathematisch oder zugunsten).</li>
 <li><b>Vorlagen</b> speichern Kategorien, Gewichtung, Fach und Rundung – z. B. „Englisch Unterstufe“. Beim Anlegen einer Klasse <i>Vorlage laden</i>, umbenennen, speichern; die Vorlage bleibt erhalten.</li>
 <li>Einstellungen später: Zahnrad ⚙︎ neben der Klasse oder Knopf <i>Einstellungen</i>. Löschen: Papierkorb neben der Klasse.</li>
@@ -833,6 +836,8 @@
 <details><summary>10. Schnitte, 1. Halbjahr &amp; Endnote</summary>
 <ul>
 <li><b>Ø je Kategorie</b> → gewichtet <b>Ø Gesamt</b>.</li>
+<li><b>Wie ein Schnitt gebildet wird, für jeden Schnitt einzeln:</b> in der Kopfzeile auf das <b>Ø</b> klicken – beim Ø einer Kategorie (z. B. „Ø Klassenarbeiten“), beim Ø der Nummern bei Mündlich (Ø 1, Ø 2 …) oder bei <b>Ø Gesamt</b>. Zur Wahl: mit den <b>exakten Werten</b> weiterrechnen, nach der <b>1. Nachkommastelle abbrechen</b>, mathematisch auf die <b>1.</b> oder <b>2. Nachkommastelle runden</b> (Kategorie-Ø zusätzlich: „wie in der Klasse eingestellt“).</li>
+<li>Abweichende Einstellungen stehen klein unter dem Ø: <b>↓ 0,1</b> = abgebrochen, <b>≈ 0,1</b> bzw. <b>≈ 0,01</b> = gerundet. Ohne Zeichen = exakt. Beispiel 2,385: abgebrochen 2,3 · auf 0,1 gerundet 2,4 · auf 0,01 gerundet 2,39.</li>
 <li><b>1. HJ</b>: alle Einträge vor der Halbjahresgrenze, standardmäßig auf Viertelnoten gerundet (z. B. 2-). <b>Endnote</b>: ganzes Schuljahr, standardmäßig ganze Noten.</li>
 <li>Beide lassen sich <b>von Hand überschreiben</b> (unter die Note tippen); das Feld zeigt dann ✎. Feld leeren = wieder berechnet.</li>
 <li>Ab <b>4,5</b> sind 1. HJ und Endnote <b>rot</b> (Kursstufe: unter 05 Punkten).</li>
@@ -1283,7 +1288,7 @@
     return 'gesamt';
   };
   const KAT_MODI = [['aufgaben', 'Punkte für die Aufgaben'], ['gesamt', 'Gesamtpunkte'], ['note', 'Note direkt eintippen']];
-  const APP_VERSION = '59';
+  const APP_VERSION = '60';
   /* ---------- Sport: Wertungstabellen (Zeit / Weite / Höhe → Note) ---------- */
   const SP_STUF = ['1','1-','1-2','2+','2','2-','2-3','3+','3','3-','3-4','4+','4','4-','4-5','5+','5','5-','5-6','6+'];
   const spBase = n => String(n).replace(/\s+\d+([.,]\d+)?\s*(kg|g)$/i, '').replace(/^\d+\s*m\s+(Hürden)$/i, '$1').trim();      // „Kugel 4 kg“ → „Kugel“, „110 m Hürden“ → „Hürden“
@@ -1499,9 +1504,17 @@
   // Wie wird mit den Kategorie-Schnitten zur Gesamtnote weitergerechnet?
   const RUNDUNG = {exakt:'mit den exakten Werten', ab1:'nach der 1. Nachkommastelle abbrechen', r1:'auf 1 Nachkommastelle runden', r2:'auf 2 Nachkommastellen runden'};
   const RUND_KURZ = {ab1:'Schnitte nach 1. Nachkommastelle abgebrochen', r1:'Schnitte auf 1 Nachkommastelle gerundet', r2:'Schnitte auf 2 Nachkommastellen gerundet'};
-  function rundSchnitt(k, x){
+  // je Schnitt einstellbar: Kategorie-Ø (c.rund, sonst Klassen-Einstellung), Ø der Nummern (c.grund), Ø Gesamt (k.rundTot)
+  const RUND_KZ = {ab1:'↓ 0,1', r1:'≈ 0,1', r2:'≈ 0,01'};
+  const katRund = (k, c) => (c && c.rund) || k.rundung || 'exakt';
+  const grpRund = c => (c && c.grund) || 'exakt';
+  const totRund = k => k.rundTot || 'exakt';
+  const rundTitel = m => 'Schnitt ' + ({exakt:'exakt', ab1:'nach der 1. Nachkommastelle abgebrochen', r1:'auf 1 Nachkommastelle gerundet', r2:'auf 2 Nachkommastellen gerundet'}[m] || 'exakt') + ' – klicken zum Ändern';
+  const rundTag = m => RUND_KZ[m] ? '<span class="rtag">' + RUND_KZ[m] + '</span>' : '';
+  const rundSchnitt = (k, x) => rundWert(k.rundung, x);
+  function rundWert(m, x){
     if (x == null) return x;
-    switch (k.rundung){
+    switch (m){
       case 'ab1': return Math.floor(x * 10 + 1e-7) / 10;
       case 'r1':  return Math.round(x * 10 + 1e-7) / 10;
       case 'r2':  return Math.round(x * 100 + 1e-7) / 100;
@@ -1535,15 +1548,39 @@
     for (const c of k.kats){
       if (isNoteKat(c)){
         const avgs = [];
-        groupsOf(k, c).forEach(g => { const a = wmean(k, g.ls, sid); grp[c.id + ':' + g.nr] = a; if (a != null) avgs.push(a); });
+        groupsOf(k, c).forEach(g => { const a = rundWert(grpRund(c), wmean(k, g.ls, sid)); grp[c.id + ':' + g.nr] = a; if (a != null) avgs.push(a); });
         cat[c.id] = avgs.length ? avgs.reduce((x, y) => x + y, 0) / avgs.length : null;
       } else { const sk = struckOf(k, c, sid); cat[c.id] = wmean(k, k.leistungen.filter(l => l.kat === c.id && l.id !== sk), sid); }
     }
-    for (const c of k.kats) cat[c.id] = rundSchnitt(k, cat[c.id]);
+    for (const c of k.kats) cat[c.id] = rundWert(katRund(k, c), cat[c.id]);
     let tw = 0, t = 0; const present = [];
     for (const c of k.kats) if (cat[c.id] != null){ present.push(cat[c.id]); tw += +c.w || 0; t += cat[c.id] * (+c.w || 0); }
-    const total = !present.length ? null : tw > 0 ? t / tw : present.reduce((a, b) => a + b, 0) / present.length;
+    const total = rundWert(totRund(k), !present.length ? null : tw > 0 ? t / tw : present.reduce((a, b) => a + b, 0) / present.length);
     return {cat, grp, total};
+  }
+
+  function openRund(k, key){
+    const [t, cid] = key.split(':'), c = cid ? k.kats.find(x => x.id === cid) : null;
+    if (t !== 't' && !c) return;
+    const cur = t === 'c' ? (c.rund || '') : t === 'g' ? grpRund(c) : totRund(k);
+    const kurs = k.stufe === 'kurs', ex = kurs ? 8.465 : 2.385, f = v => num(v, 3);
+    const opts = [['exakt', 'Mit den exakten Werten weiterrechnen', 'z. B. ' + f(ex) + ' bleibt ' + f(ex)],
+      ['ab1', 'Nach der 1. Nachkommastelle abbrechen', 'z. B. ' + f(ex) + ' → ' + num(rundWert('ab1', ex), 1)],
+      ['r1', 'Mathematisch auf die 1. Nachkommastelle runden', 'z. B. ' + f(ex) + ' → ' + num(rundWert('r1', ex), 1)],
+      ['r2', 'Mathematisch auf die 2. Nachkommastelle runden', 'z. B. ' + f(ex) + ' → ' + num(rundWert('r2', ex), 2)]];
+    if (t === 'c') opts.unshift(['', 'Wie in der Klasse eingestellt', 'zurzeit: ' + RUNDUNG[k.rundung || 'exakt']]);
+    const was = t === 'c' ? '„Ø ' + c.name + '“' : t === 'g' ? 'die Schnitte der Nummern (Ø 1, Ø 2 …) von „' + c.name + '“' : '„Ø Gesamt“';
+    const wozu = t === 'c' ? 'Mit diesem Wert wird gewichtet zum Ø Gesamt weitergerechnet.' : t === 'g' ? 'Aus diesen Werten wird der Ø von „' + c.name + '“ gebildet. Gilt für alle Nummern dieser Kategorie.' : 'Aus diesem Wert werden 1. HJ und Endnote gerundet.';
+    const html = '<p style="margin-top:0">Wie soll ' + was + ' gebildet werden?</p><div class="modi">' +
+      opts.map(o => '<label class="modus"><input type="radio" name="rdM" value="' + o[0] + '"' + (cur === o[0] ? ' checked' : '') + '><span><b>' + o[1] + '</b><small>' + o[2] + '</small></span></label>').join('') +
+      '</div><div class="hint">' + wozu + ' Die Einstellung gilt für alle Schüler·innen dieser Klasse, auch für 1. HJ, Endnote, Einzelansicht und Exporte.</div>';
+    openDialog('Schnitt bilden – ' + (t === 'c' ? 'Ø ' + c.name : t === 'g' ? 'Ø der Nummern · ' + c.name : 'Ø Gesamt'), html, [{label:'Übernehmen', cls:'primary', onClick:() => {
+      const v = (dlg.querySelector('input[name=rdM]:checked') || {}).value || '';
+      if (t === 'c'){ if (v) c.rund = v; else delete c.rund; }
+      else if (t === 'g'){ if (v && v !== 'exakt') c.grund = v; else delete c.grund; }
+      else { if (v && v !== 'exakt') k.rundTot = v; else delete k.rundTot; }
+      saveDB(); renderBuch();
+    }}, {label:'Abbrechen'}]);
   }
 
   const sortedCols = k => {
@@ -1720,7 +1757,7 @@
       tagKc(h0, c);
     });
     { const z = znOf(k), st = v => (ZN_STUFEN.find(x => x[0] === v) || [0, ''])[1].replace(/ \(.*\)/, '');
-      h += '<th rowspan="3" class="avgcol">Ø Gesamt</th>' +
+      h += '<th rowspan="3" class="avgcol" data-rund="t" title="' + rundTitel(totRund(k)) + '">Ø Gesamt' + rundTag(totRund(k)) + '</th>' +
         '<th rowspan="3" class="zcol" data-act="klasse" title="Einstellungen der Zeugnisnoten ändern">1. HJ<small>bis ' + fmtDate(new Date(new Date(z.grenze).getTime() - 864e5).toISOString().slice(0, 10)) + '<br>' + (k.stufe === 'kurs' ? 'ganze Punkte' : st(z.hj)) + '</small></th>' +
         '<th rowspan="3" class="zcol" data-act="klasse" title="Einstellungen der Zeugnisnoten ändern">Endnote<small>ganzes Jahr<br>' + (k.stufe === 'kurs' ? 'ganze Punkte' : st(z.end)) + '</small></th></tr><tr>'; }
     // Kopfzeile 2: Arbeiten bzw. Nummern
@@ -1738,7 +1775,7 @@
           '<small>' + fmtDate(l.datum) + (+l.gew !== 1 ? ' · ×' + num(l.gew) : '') + '<br>' + (modusOf(l) === 'note' ? 'Note' : modusOf(l) === 'sport' ? spSub(l) : 'max. ' + num(l.key.total) + ' P' + (modusOf(l) === 'aufgaben' ? ' · ' + (l.aufgaben || []).length + ' Aufg.' : '')) + '</small>' +
           (hasAusw(k, l) ? '<button type="button" class="auswbtn noprint" data-ausw="' + l.id + '" title="Auswertung nach Aufgaben">▮▮▯ Auswertung</button>' : '') + '</th>');
       }
-      h += '<th rowspan="2" class="catavg">Ø<small>' + esc(c.name) + (c.streich ? '<br>ohne schlechteste' : '') + '</small></th>';
+      h += '<th rowspan="2" class="catavg" data-rund="c:' + c.id + '" title="' + rundTitel(katRund(k, c)) + '">Ø<small>' + esc(c.name) + (c.streich ? '<br>ohne schlechteste' : '') + '</small>' + rundTag(katRund(k, c)) + '</th>';
       tagKc(h0, c);
     });
     h += '</tr><tr>';
@@ -1748,7 +1785,7 @@
       G[c.id].forEach((g, i) => {
         g.ls.forEach((l, j) => h += '<th class="dh' + (i === 0 && j === 0 ? ' catstart' : j === 0 ? ' gstart' : '') + ecls(l) + '" data-term="' + l.id + '" title="' + esc(l.name || 'Termin') + ' – klicken zum Bearbeiten">' +
           (l.datum ? l.datum.slice(8, 10) + '.' + l.datum.slice(5, 7) + '.' : '–') + (+l.gew !== 1 ? '<small>×' + num(l.gew) + '</small>' : '') + '</th>');
-        h += '<th class="gavgh">Ø ' + g.nr + '</th>';
+        h += '<th class="gavgh" data-rund="g:' + c.id + '" title="' + rundTitel(grpRund(c)) + '">Ø ' + g.nr + rundTag(grpRund(c)) + '</th>';
       });
       tagKc(h0, c);
     });
@@ -1970,7 +2007,7 @@
       (locked ? '<div class="hint">Die Stufe kann nicht mehr geändert werden, weil bereits Leistungen angelegt sind.</div>' : '') + '</div>' +
       '<div class="field"><label for="kRund">Mit den Schnitten der Kategorien zur Gesamtnote weiterrechnen</label><select id="kRund">' +
         Object.entries(RUNDUNG).map(([v, t]) => '<option value="' + v + '"' + (d.rundung === v ? ' selected' : '') + '>' + t[0].toUpperCase() + t.slice(1) + '</option>').join('') + '</select>' +
-        '<div class="hint">Beispiel Schnitt 2,38: exakt 2,38 · abbrechen 2,3 · auf 1 Stelle 2,4 · auf 2 Stellen 2,38. Die Gesamtnote wird dann aus diesen Werten gewichtet berechnet.</div></div>' +
+        '<div class="hint">Beispiel Schnitt 2,38: exakt 2,38 · abbrechen 2,3 · auf 1 Stelle 2,4 · auf 2 Stellen 2,38. Die Gesamtnote wird dann aus diesen Werten gewichtet berechnet. Für einzelne Schnitte abweichend: in der Tabelle auf das jeweilige <b>Ø</b> klicken.</div></div>' +
       '<div class="field"><span class="lbl">Zeugnisnoten (Spalten „1. HJ“ und „Endnote“)</span><div class="zngrid">' +
         (isTpl ? '' : '<div><label for="kHJ">1. Halbjahr zählt bis vor</label><input type="date" id="kHJ" value="' + esc(d.zn.grenze) + '"></div>') +
         '<div><label for="kHjSt">1. HJ runden auf</label><select id="kHjSt">' + ZN_STUFEN.map(([v, t]) => '<option value="' + v + '"' + (+d.zn.hj === v ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></div>' +
@@ -3899,6 +3936,8 @@
       const c = k.kats.find(x => x.id === add.dataset.addkat);
       return isNoteKat(c) ? openNummerWahl(k, c) : isSportKat(c) ? (c.sport && c.sport.multi ? openLeistung(k, null, null, c.id) : addSportEntry(k, c)) : openLeistung(k, null, null, c.id);
     }
+    const rdh = e.target.closest('th[data-rund]');
+    if (rdh && k) return openRund(k, rdh.dataset.rund);
     const cth = e.target.closest('th[data-kat]');
     if (cth && katDragJust){ katDragJust = false; return; }
     if (cth && k) return openKategorie(k, k.kats.find(c => c.id === cth.dataset.kat));
