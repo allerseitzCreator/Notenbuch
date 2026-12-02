@@ -307,6 +307,10 @@
   table.gb .entrycol{background:#fff8e6!important;box-shadow:inset 2px 0 0 #f0b429,inset -2px 0 0 #f0b429}
   table.gb td.gcell.entrycol{max-width:none;min-width:176px;cursor:default}
   .epick{display:flex;gap:2px;justify-content:center;margin:2px 0}
+  table.gb td.tcell.entrycol:has(.einp){min-width:84px}
+  .einp{width:64px;text-align:center;font:inherit;font-size:16px;font-weight:700;border:1px solid var(--line);border-radius:7px;padding:5px 4px;background:#fff}
+  .einp:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .einp.bad{border-color:#d7263d;background:#fde8ea!important;color:#a1142a!important}
   .epick .ep{border:2px solid transparent;background:transparent;border-radius:50%;padding:1px;cursor:pointer;line-height:0;opacity:.75;transition:transform .1s,opacity .1s}
   .epick .ep:hover{opacity:1;transform:scale(1.15)}
   .epick .ep.on{opacity:1;border-color:var(--ink);transform:scale(1.12)}
@@ -823,6 +827,7 @@
 
 <details><summary>8. Mündliche Noten (Smileys)</summary>
 <ul>
+<li><b>Smileys oder Noten – je Nummer wählbar:</b> Auf die <b>Nummer</b> (z. B. „1“) tippen › oben <b>Eintragen als: Smileys / Noten eintippen</b>. Bei „Noten eintippen“ erscheint beim Eintragen je Schüler·in ein Feld (z. B. 2, 2-, 2,5; „–“ = fehlt; Enter oder ↓ springt zur nächsten Zeile), in der Tabelle steht dann die Note farbig statt des Smileys; im Kopf steht „· Noten“. Ein Smiley zählt immer als ganze Note (Kursstufe: 14, 11, 8, 5, 2, 0 VP) und wird wie getippte Noten gewichtet und in den Schnitt gerechnet. Umstellen ist jederzeit möglich, die Noten bleiben erhalten.</li>
 <li><b>Einzelne Nummern einklappen:</b> Neben der Nummer (z. B. „1“) steht <b>▾</b>. Antippen klappt nur diese Nummer ein – alle Einzelnoten des Zeitraums verschwinden, nur <b>Ø 1</b> bleibt sichtbar; das Zählerkästchen zeigt, wie viele Noten eingeklappt sind. <b>▸</b> klappt wieder aus. Beim Eintragen neuer Noten über „+“ einer eingeklappten Nummer klappt sie automatisch auf. Die Einstellung merkt sich das Gerät.</li>
 <li>„+“ an der Kategorie „Mündlich“ › eine <b>Nummer</b> wählen (mündliche Note 1, 2, …).</li>
 <li>Unter der Nummer mit „+“ einen <b>Termin</b> anlegen (Datum = heute, änderbar). Beim Antippen eines Feldes erscheint für <b>alle</b> Schüler·innen die Smiley-Auswahl: 1 dunkelgrün (lachend) bis 6 rot (weinend). Ein Feld enthält immer nur den zuletzt gewählten Smiley.</li>
@@ -1272,6 +1277,7 @@
   function scrollToEntry(){
     const th = document.querySelector('th.dh.entrycol');
     if (th) th.scrollIntoView({inline:'center', block:'nearest'});
+    const f = document.querySelector('td.entrycol input.einp'); if (f){ f.focus({preventScroll:true}); f.select(); }
   }
   function finishEntry(silent){
     if (!entry) return;
@@ -1296,7 +1302,7 @@
     return 'gesamt';
   };
   const KAT_MODI = [['aufgaben', 'Punkte für die Aufgaben'], ['gesamt', 'Gesamtpunkte'], ['note', 'Note direkt eintippen']];
-  const APP_VERSION = '63';
+  const APP_VERSION = '64';
   /* ---------- Sport: Wertungstabellen (Zeit / Weite / Höhe → Note) ---------- */
   const SP_STUF = ['1','1-','1-2','2+','2','2-','2-3','3+','3','3-','3-4','4+','4','4-','4-5','5+','5','5-','5-6','6+'];
   const spBase = n => String(n).replace(/\s+\d+([.,]\d+)?\s*(kg|g)$/i, '').replace(/^\d+\s*m\s+(Hürden)$/i, '$1').trim();      // „Kugel 4 kg“ → „Kugel“, „110 m Hürden“ → „Hürden“
@@ -1454,6 +1460,8 @@
   }
 
   const isNoteKat = c => katTyp(c) === 'note';
+  // je Nummer (z. B. Mündlich 1): Smileys (Standard) oder Noten eintippen – gespeichert wird immer die Note
+  const grpModus = (c, nr) => (c.gmod && c.gmod[nr]) || 'smiley';
   // Ältere Einträge ohne Nummer gehören zu Nummer 1
   // Einträge einer Kategorie in die andere Art umwandeln
   function convertKat(k, c, typ, sportCfg){
@@ -1726,7 +1734,7 @@
       const ec = k.kats.find(x => x.id === eL.kat) || {name:''};
       h += '<div class="entrybar noprint"><b>' + esc(ec.name) + ' ' + eL.gruppe + '</b><span>Termin am</span>' +
         '<input type="date" id="eDatum" value="' + esc(eL.datum) + '">' +
-        '<span class="hint" style="margin:0;flex:1">In der markierten Spalte für jede Person einen Smiley anklicken – nochmal klicken entfernt die Note.</span>' +
+        '<span class="hint" style="margin:0;flex:1">' + (ec.id && grpModus(ec, +eL.gruppe || 1) === 'note' ? 'In der markierten Spalte für jede Person die Note eintippen (z. B. 2, 2-, 2,5; „–“ = fehlt) – Enter oder ↓ springt zur nächsten Zeile.' : 'In der markierten Spalte für jede Person einen Smiley anklicken – nochmal klicken entfernt die Note.') + '</span>' +
         '<button class="btn" type="button" data-act="entryCancel">' + (entry && entry.neu ? 'Verwerfen' : 'Termin löschen') + '</button><button class="btn primary" type="button" data-act="entryDone">Fertig</button></div>';
     }
     const ecls = l => eL === l ? ' entrycol' : '';
@@ -1778,7 +1786,7 @@
           (g.ls.length ? '<button type="button" class="catzu noprint" data-zutoggle="' + gzuKey(c, g.nr) + '" title="' + (gz ? 'Ausklappen: alle ' + g.ls.length + ' Noten von ' + esc(c.name) + ' ' + g.nr + ' zeigen' : 'Einklappen: nur Ø ' + g.nr + ' zeigen') + '">' + (gz ? '▸' : '▾') + '</button>' : '') +
           '<span class="gnr" data-grp="' + c.id + ':' + g.nr + '" title="Termine von ' + esc(c.name) + ' ' + g.nr + ' anzeigen">' + g.nr + '</span>' + (gz ? '<span class="gzn">' + g.ls.length + '</span>' : '') +
           '<button type="button" class="grpadd noprint" data-addgrp="' + c.id + ':' + g.nr + '" title="Weitere Noten zu ' + g.nr + ' hinzufügen">+</button>' +
-          '<small>' + rangeText(g.ls) + '</small></th>'; });
+          '<small>' + rangeText(g.ls) + (grpModus(c, g.nr) === 'note' ? ' · <b>Noten</b>' : '') + '</small></th>'; });
       } else {
         const L = byKat(c);
         if (!L.length) h += '<th rowspan="2" class="emptycat catstart">noch keine Einträge – „+“ klicken</th>';
@@ -1939,14 +1947,23 @@
           const el = $('tc-' + l.id + '-' + s.id); if (!el) return;
           const x = cellVal(k, l, s.id);
           if (x.state === 'ok') (colVals[l.id] = colVals[l.id] || []).push(x.v);
-          if (l === eL){
+          const gm = grpModus(c, g.nr);
+          if (l === eL && gm === 'note'){
+            let inp = el.querySelector('input.einp');
+            if (!inp){ el.innerHTML = '<input type="text" class="einp" inputmode="decimal" autocomplete="off" data-l="' + l.id + '" data-s="' + s.id + '" value="' + esc(l.werte[s.id] ?? '') + '" placeholder="' + (k.stufe === 'kurs' ? 'VP' : 'Note') + '">'; inp = el.querySelector('input.einp'); }
+            const cc = x.state === 'ok' ? gradeColors(k.stufe, x.v) : null;
+            inp.style.background = cc ? cc.bg : ''; inp.style.color = cc ? cc.fg : '';
+            inp.classList.toggle('bad', x.state === 'bad');
+            inp.title = x.state === 'bad' ? 'Ungültige Note' : 'Note eintippen (z. B. 2, 2-, 2,5) · Enter/↓ = nächste Zeile · – = fehlt';
+            el.title = '';
+          } else if (l === eL){
             const face = x.state === 'ok' ? faceOf(k.stufe, x.v) : null;
             el.innerHTML = '<div class="epick">' + pickVals(k.stufe).map((pv, i) => '<button type="button" class="ep' + (face === i + 1 ? ' on' : '') +
               '" data-epick="' + pv + '" data-face="' + (i + 1) + '" data-s="' + s.id + '" title="' + (k.stufe === 'kurs' ? pv + ' VP' : 'Note ' + pv) + '">' + smiley(i + 1, 24) + '</button>').join('') + '</div>';
             el.title = '';
           } else {
-            el.innerHTML = x.state === 'ok' ? '<span class="gsm">' + smiley(faceOf(k.stufe, x.v), 24) + '</span>'
-              : x.state === 'bad' ? '<span class="gsm badv">?</span>' : '';
+            el.innerHTML = x.state === 'ok' ? '<span class="gsm">' + (gm === 'note' ? gradePill(k.stufe, x.v, x.label) : smiley(faceOf(k.stufe, x.v), 24)) + '</span>'
+              : x.state === 'bad' ? '<span class="gsm badv">?</span>' : x.state === 'skip' && gm === 'note' ? '<span class="gsm" style="color:var(--muted)">–</span>' : '';
             el.title = (x.state === 'ok' ? 'Note ' + x.label + ' – ' : '') + 'klicken zum Bearbeiten dieses Termins';
           }
         });
@@ -2195,13 +2212,24 @@
         (vs.length ? ' · Ø ' + fmtAvg(vs.reduce((a, b) => a + b, 0) / vs.length) : '') + '</span>' +
         '<button type="button" class="btn" data-edit="' + l.id + '">Bearbeiten</button></div>';
     }).join('');
+    const gm = grpModus(c, nr);
     openDialog(c.name + ' ' + nr + ' · ' + k.name,
-      '<div class="hint" style="margin:-6px 0 10px">Zeitraum ' + (rangeText(g.ls) || '–') + '</div><div class="tlist">' + rows + '</div>',
+      '<div class="hint" style="margin:-6px 0 10px">Zeitraum ' + (rangeText(g.ls) || '–') + '</div>' +
+      '<div class="field"><label>Eintragen als</label><div class="seg"><label><input type="radio" name="gMod" value="smiley"' + (gm === 'smiley' ? ' checked' : '') + '>Smileys</label>' +
+      '<label><input type="radio" name="gMod" value="note"' + (gm === 'note' ? ' checked' : '') + '>Noten eintippen</label></div>' +
+      '<div class="hint">Gilt für alle Termine von „' + esc(c.name) + ' ' + nr + '“ und lässt sich jederzeit umstellen – eingetragene Noten bleiben erhalten. Ein Smiley zählt als ganze Note' + (k.stufe === 'kurs' ? ' (14, 11, 8, 5, 2 bzw. 0 VP)' : ' (1 bis 6)') + '; getippte Noten auch mit Tendenz (z. B. 2-, 2,5). Gewicht und Schnitt wie eingestellt.</div></div>' +
+      '<div class="tlist">' + rows + '</div>',
       [{label:'Nummer löschen', cls:'danger', onClick:() => {
         if (!confirm(c.name + ' ' + nr + ' mit allen ' + g.ls.length + ' Termin(en) und Noten löschen?')) return false;
         const ids = new Set(g.ls.map(l => l.id));
         k.leistungen = k.leistungen.filter(l => !ids.has(l.id)); saveDB(); renderBuch();
       }}, {label:'Schließen'}, {label:'+ Neuer Termin', cls:'primary', onClick:() => { setTimeout(() => startEntry(k, c, nr), 0); }}]);
+    dlg.querySelectorAll('input[name=gMod]').forEach(r => r.addEventListener('change', () => {
+      c.gmod = c.gmod || {};
+      if (r.value === 'note') c.gmod[nr] = 'note'; else delete c.gmod[nr];
+      if (!Object.keys(c.gmod).length) delete c.gmod;
+      saveDB(); renderBuch();
+    }));
     dlg.querySelector('.tlist').addEventListener('click', e => {
       const b = e.target.closest('[data-edit]'); if (!b) return;
       dlg.close(); editEntry(k, k.leistungen.find(l => l.id === b.dataset.edit));
