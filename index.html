@@ -1309,7 +1309,7 @@
     return 'gesamt';
   };
   const KAT_MODI = [['aufgaben', 'Punkte für die Aufgaben'], ['gesamt', 'Gesamtpunkte'], ['note', 'Note direkt eintippen']];
-  const APP_VERSION = '65';
+  const APP_VERSION = '66';
   /* ---------- Sport: Wertungstabellen (Zeit / Weite / Höhe → Note) ---------- */
   const SP_STUF = ['1','1-','1-2','2+','2','2-','2-3','3+','3','3-','3-4','4+','4','4-','4-5','5+','5','5-','5-6','6+'];
   const spBase = n => String(n).replace(/\s+\d+([.,]\d+)?\s*(kg|g)$/i, '').replace(/^\d+\s*m\s+(Hürden)$/i, '$1').trim();      // „Kugel 4 kg“ → „Kugel“, „110 m Hürden“ → „Hürden“
@@ -1759,7 +1759,7 @@
     const cols = sortedCols(k);
     const byKat = c => cols.filter(l => l.kat === c.id);
     const G = {}; k.kats.forEach(c => { if (isNoteKat(c)) G[c.id] = groupsOf(k, c); });
-    const width = c => isNoteKat(c) ? Math.max(G[c.id].reduce((a, g) => a + g.ls.length + 1, 0), 1) : Math.max(byKat(c).length, 1);
+    const width = c => isNoteKat(c) ? Math.max(G[c.id].reduce((a, g) => a + (gzuGet(c, g) ? 1 : g.ls.length + 1), 0), 1) : Math.max(byKat(c).length, 1);
     const eL = entryL();
     let h = needsBackup() ? '<div class="backupbar noprint"><span>⚠ Ungesicherte Änderungen – letzte Sicherung: <b>' + agoText(SY.meta.savedAt) + '</b></span><button type="button" class="btn primary" data-act="sichern">Jetzt sichern</button></div>' : '';
     if (SY.mode === 'nas' && syncState.err) h += '<div class="backupbar noprint" style="background:var(--bad-bg);color:var(--bad);border-color:#f3c2bd"><span>⚠ NAS-Synchronisierung: ' + esc(syncState.err) + '</span><button type="button" class="btn" data-act="syncset">Einstellungen</button></div>';
