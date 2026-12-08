@@ -307,6 +307,12 @@
   table.gb .entrycol{background:#fff8e6!important;box-shadow:inset 2px 0 0 #f0b429,inset -2px 0 0 #f0b429}
   table.gb td.gcell.entrycol{max-width:none;min-width:176px;cursor:default}
   .epick{display:flex;gap:2px;justify-content:center;margin:2px 0}
+  .hamiss{display:block;font-size:10px;font-weight:700;color:#b4232f;line-height:1.1}
+  .hastaffel{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:4px 0 10px;background:#fafbfc}
+  .hsrow{display:flex;align-items:center;gap:6px;margin:4px 0;flex-wrap:wrap}
+  .hsrow input{width:58px;font:inherit;padding:5px 6px;border:1px solid var(--line);border-radius:7px;text-align:center}
+  .hsrow input.invalid{border-color:#d7263d;background:#fde8ea}
+  .hsDel{border:0;background:none;color:var(--muted);font-size:18px;cursor:pointer;padding:0 6px}
   table.gb td.tcell.entrycol:has(.einp){min-width:84px}
   .einp{width:64px;text-align:center;font:inherit;font-size:16px;font-weight:700;border:1px solid var(--line);border-radius:7px;padding:5px 4px;background:#fff}
   .einp:focus{outline:2px solid var(--accent);outline-offset:1px}
@@ -805,7 +811,7 @@
 <details><summary>6. Kategorien</summary>
 <ul>
 <li><b>+ Kategorie</b> mit drei Arten: <b>Punkte / Noten</b> (Arbeiten, Tests, Referate, praktische Noten …), <b>Smileys</b> (mündlich) und <b>Sport</b> (siehe Teil „Sport“).</li>
-<li><b>Vorschläge</b> (antippen) bringen eine passende Voreinstellung mit: <b>Klassenarbeiten, Klausuren, Tests</b> → <i>Punkte für die Aufgaben</i> · <b>Mündlich</b> → <i>Smileys</i> · alle anderen (z. B. Praktische Note, Hausaufgaben, Referate, Projekt, Heftführung) → <i>Note direkt eintippen</i>.</li>
+<li><b>Vorschläge</b> (antippen) bringen eine passende Voreinstellung mit: <b>Klassenarbeiten, Klausuren, Tests</b> → <i>Punkte für die Aufgaben</i> · <b>Mündlich</b> → <i>Smileys</i> · <b>Hausaufgaben</b> → <i>✓ gemacht / ✗ nicht gemacht</i> (Note aus der Anzahl nicht gemachter, siehe 8.) · alle anderen (z. B. Praktische Note, Referate, Projekt, Heftführung) → <i>Note direkt eintippen</i>.</li>
 <li><b>Voreinstellung für neue Einträge</b> (bei „Punkte / Noten“): Punkte für die Aufgaben, Gesamtpunkte oder Note direkt. Sie wird beim Anlegen einer Arbeit vorausgewählt und ist dort wie in der Kategorie jederzeit änderbar.</li>
 <li><b>Farbe</b>: Jede Kategorie bekommt eine Farbe, damit sie sich in der Tabelle abhebt (Kategorie-Überschrift antippen). Die Farbe gehört fest zur Kategorie und bleibt beim Verschieben oder Löschen anderer Kategorien erhalten.</li>
 <li><b>Schlechteste Leistung streichen</b>: Pro Person zählt die schlechteste Note der Kategorie nicht (ab 2 Noten). Das Feld bleibt sichtbar, ist aber durchgestrichen.</li>
@@ -825,8 +831,9 @@
 <li>Spaltenüberschrift antippen = Arbeit bearbeiten, Gewicht ändern oder löschen. <b>Enter</b> bzw. Pfeiltasten springen zur nächsten Person.</li>
 </ul></details>
 
-<details><summary>8. Mündliche Noten (Smileys)</summary>
+<details><summary>8. Mündliche Noten (Smileys) &amp; Hausaufgaben</summary>
 <ul>
+<li><b>Hausaufgaben – gemacht / nicht gemacht:</b> Die Kategorie „Hausaufgaben“ (Vorschlag beim Anlegen) trägt je Termin für jede Person einen <b>grünen Smiley ✓ (gemacht)</b> oder <b>roten Smiley ✗ (nicht gemacht)</b> ein. Die Note jeder Nummer (z. B. Hausaufgaben 1 = erster Zeitraum) ergibt sich automatisch aus der <b>Anzahl nicht gemachter</b> Hausaufgaben laut <b>Notenstaffel</b>, voreingestellt: 0 → 1, 1 → 2, 2 → 3, 3 → 4, 4 → 5, ab 5 → 6 (Kursstufe 15, 12, 9, 6, 3, 0 VP). Die Staffel lässt sich in der Kategorie (Zahnrad bzw. Kategorie bearbeiten) oder durch Tippen auf die Nummer ändern („ab … × nicht gemacht → Note …“, „+ Stufe“). Unter Ø der Nummer steht die Anzahl ✗, unten in der Spalte die Zahl der fehlenden Hausaufgaben des Termins. Wer an einem Termin keinen Eintrag hat, zählt dort nicht. Jede Nummer lässt sich über „Eintragen als“ auch auf Smileys oder Noten umstellen – und umgekehrt kann man bei jeder Smiley-Kategorie eine Nummer auf ✓/✗ stellen. Für eine bestehende Kategorie: Kategorie bearbeiten › Art „Smileys“ › Haken bei „Hausaufgaben: ✓ gemacht / ✗ nicht gemacht“.</li>
 <li><b>Smileys oder Noten – je Nummer wählbar:</b> Auf die <b>Nummer</b> (z. B. „1“) tippen › oben <b>Eintragen als: Smileys / Noten eintippen</b>. Bei „Noten eintippen“ erscheint beim Eintragen je Schüler·in ein Feld (z. B. 2, 2-, 2,5; „–“ = fehlt; Enter oder ↓ springt zur nächsten Zeile), in der Tabelle steht dann die Note farbig statt des Smileys; im Kopf steht „· Noten“. Ein Smiley zählt immer als ganze Note (Kursstufe: 14, 11, 8, 5, 2, 0 VP) und wird wie getippte Noten gewichtet und in den Schnitt gerechnet. Umstellen ist jederzeit möglich, die Noten bleiben erhalten.</li>
 <li><b>Einzelne Nummern einklappen:</b> Neben der Nummer (z. B. „1“) steht <b>▾</b>. Antippen klappt nur diese Nummer ein – alle Einzelnoten des Zeitraums verschwinden, nur <b>Ø 1</b> bleibt sichtbar; das Zählerkästchen zeigt, wie viele Noten eingeklappt sind. <b>▸</b> klappt wieder aus. Beim Eintragen neuer Noten über „+“ einer eingeklappten Nummer klappt sie automatisch auf. Die Einstellung merkt sich das Gerät.</li>
 <li>„+“ an der Kategorie „Mündlich“ › eine <b>Nummer</b> wählen (mündliche Note 1, 2, …).</li>
@@ -1292,7 +1299,7 @@
   // Vorschläge: [Name, Art der Kategorie, Voreinstellung für neue Einträge]
   //  Klassenarbeiten/Klausuren/Tests → Punkte je Aufgabe · Mündlich → Smileys · alle anderen → Note direkt eintippen
   const KAT_VORSCHLAEGE = [['Klassenarbeiten','punkte','aufgaben'],['Klausuren','punkte','aufgaben'],['Tests','punkte','aufgaben'],['Mündlich','note'],
-    ['Praktische Note','punkte','note'],['Hausaufgaben','punkte','note'],['Referate / Präsentationen','punkte','note'],['Projekt','punkte','note'],['Heftführung','punkte','note']];
+    ['Praktische Note','punkte','note'],['Hausaufgaben','note','ha'],['Referate / Präsentationen','punkte','note'],['Projekt','punkte','note'],['Heftführung','punkte','note']];
   // Voreinstellung für neue Einträge einer Punkte-Kategorie (gewählt oder – bei älteren Kategorien – aus dem Namen abgeleitet)
   const katModus = c => {
     if (!c || katTyp(c) !== 'punkte') return null;
@@ -1302,7 +1309,7 @@
     return 'gesamt';
   };
   const KAT_MODI = [['aufgaben', 'Punkte für die Aufgaben'], ['gesamt', 'Gesamtpunkte'], ['note', 'Note direkt eintippen']];
-  const APP_VERSION = '64';
+  const APP_VERSION = '65';
   /* ---------- Sport: Wertungstabellen (Zeit / Weite / Höhe → Note) ---------- */
   const SP_STUF = ['1','1-','1-2','2+','2','2-','2-3','3+','3','3-','3-4','4+','4','4-','4-5','5+','5','5-','5-6','6+'];
   const spBase = n => String(n).replace(/\s+\d+([.,]\d+)?\s*(kg|g)$/i, '').replace(/^\d+\s*m\s+(Hürden)$/i, '$1').trim();      // „Kugel 4 kg“ → „Kugel“, „110 m Hürden“ → „Hürden“
@@ -1437,6 +1444,7 @@
   function cellVal(k, l, sid){
     const s = String(l.werte[sid] ?? '').trim().replace(/\s+/g, '');
     if (s === '') return {state:'empty'};
+    if (s === HA_JA || s === HA_NEIN) return {state:'ha', done:s === HA_JA, label:s};
     if (/^(-|–|x|f|fehlt|a|att|attest)$/i.test(s)) return {state:'skip'};
     if (l.modus === 'sport'){
       const st = k.schueler.find(x => x.id === sid), g = st && st.geschlecht;
@@ -1461,7 +1469,45 @@
 
   const isNoteKat = c => katTyp(c) === 'note';
   // je Nummer (z. B. Mündlich 1): Smileys (Standard) oder Noten eintippen – gespeichert wird immer die Note
-  const grpModus = (c, nr) => (c.gmod && c.gmod[nr]) || 'smiley';
+  const grpDef = c => c.hakat ? 'ha' : 'smiley';
+  const grpModus = (c, nr) => (c.gmod && c.gmod[nr]) || grpDef(c);
+  /* Hausaufgaben: je Termin ✓ (gemacht) oder ✗ (nicht gemacht); Note der Nummer aus der Anzahl ✗ laut Notenstaffel c.ha */
+  const HA_JA = '✓', HA_NEIN = '✗';
+  const haStaffelDef = stufe => (stufe === 'kurs' ? [[0,15],[1,12],[2,9],[3,6],[4,3],[5,0]] : [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6]]).map(([n, g]) => ({n, g:String(g)}));
+  const haStaffel = (k, c) => (c.ha && c.ha.length ? c.ha : haStaffelDef(k.stufe)).slice().sort((a, b) => a.n - b.n);
+  function haNote(k, c, ls, sid){
+    let ja = 0, nein = 0;
+    ls.forEach(l => { const x = cellVal(k, l, sid); if (x.state === 'ha'){ if (x.done) ja++; else nein++; } });
+    if (!ja && !nein) return null;
+    const st = haStaffel(k, c); let row = st[0];
+    st.forEach(r => { if (r.n <= nein) row = r; });
+    const v = parseGrade(k.stufe, String(row.g));
+    return v == null ? null : {v, nein, tot:ja + nein};
+  }
+  function haSmiley(done, px){
+    return '<svg class="smiley" width="' + px + '" height="' + px + '" viewBox="0 0 40 40" aria-label="' + (done ? 'gemacht' : 'nicht gemacht') + '">' +
+      '<circle cx="20" cy="20" r="18.5" fill="' + (done ? '#2e9e4f' : '#d7263d') + '" stroke="rgba(0,0,0,.25)" stroke-width="1"/>' +
+      '<circle cx="14.5" cy="15.5" r="2.3" fill="#fff"/><circle cx="25.5" cy="15.5" r="2.3" fill="#fff"/>' +
+      (done ? '<path d="M12 23 Q20 31 28 23" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>'
+            : '<path d="M12 29 Q20 21 28 29" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>') + '</svg>';
+  }
+  const haEditor = (k, c) => '<div class="hastaffel"><div class="hint" style="margin:0 0 6px">Note je Nummer aus der Anzahl <b>nicht gemachter</b> Hausaufgaben:</div>' +
+    haStaffel(k, c).map(r => '<div class="hsrow">ab <input type="number" class="hsN" min="0" step="1" value="' + r.n + '"> × nicht gemacht → ' + (k.stufe === 'kurs' ? '' : 'Note ') + '<input type="text" class="hsG" value="' + esc(r.g) + '">' + (k.stufe === 'kurs' ? ' VP' : '') + '<button type="button" class="hsDel" title="Stufe entfernen">×</button></div>').join('') +
+    '<button type="button" class="btn hsAdd" style="margin-top:6px">+ Stufe</button></div>';
+  function haRead(k, box){
+    const rows = [...box.querySelectorAll('.hsrow')].map(r => ({n:Math.max(0, Math.round(+r.querySelector('.hsN').value || 0)), g:r.querySelector('.hsG').value.trim()}));
+    let ok = rows.length > 0;
+    box.querySelectorAll('.hsrow').forEach((r, i) => { const bad = parseGrade(k.stufe, rows[i].g) == null; r.querySelector('.hsG').classList.toggle('invalid', bad); if (bad) ok = false; });
+    return ok ? rows.sort((a, b) => a.n - b.n).filter((r, i, a) => !i || r.n !== a[i - 1].n) : null;
+  }
+  function haBind(k, box, onChange){
+    box.addEventListener('click', e => {
+      if (e.target.closest('.hsAdd')){ const last = box.querySelectorAll('.hsrow'); const t = document.createElement('div'); t.innerHTML = haEditor(k, {ha:[{n:last.length ? +last[last.length - 1].querySelector('.hsN').value + 1 : 0, g:k.stufe === 'kurs' ? '0' : '6'}]});
+        box.querySelector('.hsAdd').before(t.querySelector('.hsrow')); onChange && onChange(); }
+      const d = e.target.closest('.hsDel'); if (d && box.querySelectorAll('.hsrow').length > 1){ d.parentElement.remove(); onChange && onChange(); }
+    });
+    box.addEventListener('change', () => onChange && onChange());
+  }
   // Ältere Einträge ohne Nummer gehören zu Nummer 1
   // Einträge einer Kategorie in die andere Art umwandeln
   function convertKat(k, c, typ, sportCfg){
@@ -1564,7 +1610,7 @@
     for (const c of k.kats){
       if (isNoteKat(c)){
         const avgs = [];
-        groupsOf(k, c).forEach(g => { const a = rundWert(grpRund(c), wmean(k, g.ls, sid)); grp[c.id + ':' + g.nr] = a; if (a != null) avgs.push(a); });
+        groupsOf(k, c).forEach(g => { const h = grpModus(c, g.nr) === 'ha' ? haNote(k, c, g.ls, sid) : null; const a = rundWert(grpRund(c), grpModus(c, g.nr) === 'ha' ? (h ? h.v : null) : wmean(k, g.ls, sid)); grp[c.id + ':' + g.nr] = a; if (a != null) avgs.push(a); });
         cat[c.id] = avgs.length ? avgs.reduce((x, y) => x + y, 0) / avgs.length : null;
       } else { const sk = struckOf(k, c, sid); cat[c.id] = wmean(k, k.leistungen.filter(l => l.kat === c.id && l.id !== sk), sid); }
     }
@@ -1734,7 +1780,7 @@
       const ec = k.kats.find(x => x.id === eL.kat) || {name:''};
       h += '<div class="entrybar noprint"><b>' + esc(ec.name) + ' ' + eL.gruppe + '</b><span>Termin am</span>' +
         '<input type="date" id="eDatum" value="' + esc(eL.datum) + '">' +
-        '<span class="hint" style="margin:0;flex:1">' + (ec.id && grpModus(ec, +eL.gruppe || 1) === 'note' ? 'In der markierten Spalte für jede Person die Note eintippen (z. B. 2, 2-, 2,5; „–“ = fehlt) – Enter oder ↓ springt zur nächsten Zeile.' : 'In der markierten Spalte für jede Person einen Smiley anklicken – nochmal klicken entfernt die Note.') + '</span>' +
+        '<span class="hint" style="margin:0;flex:1">' + (ec.id && grpModus(ec, +eL.gruppe || 1) === 'ha' ? 'In der markierten Spalte für jede Person den grünen (gemacht) oder roten Smiley (nicht gemacht) anklicken – nochmal klicken entfernt den Eintrag.' : ec.id && grpModus(ec, +eL.gruppe || 1) === 'note' ? 'In der markierten Spalte für jede Person die Note eintippen (z. B. 2, 2-, 2,5; „–“ = fehlt) – Enter oder ↓ springt zur nächsten Zeile.' : 'In der markierten Spalte für jede Person einen Smiley anklicken – nochmal klicken entfernt die Note.') + '</span>' +
         '<button class="btn" type="button" data-act="entryCancel">' + (entry && entry.neu ? 'Verwerfen' : 'Termin löschen') + '</button><button class="btn primary" type="button" data-act="entryDone">Fertig</button></div>';
     }
     const ecls = l => eL === l ? ' entrycol' : '';
@@ -1786,7 +1832,7 @@
           (g.ls.length ? '<button type="button" class="catzu noprint" data-zutoggle="' + gzuKey(c, g.nr) + '" title="' + (gz ? 'Ausklappen: alle ' + g.ls.length + ' Noten von ' + esc(c.name) + ' ' + g.nr + ' zeigen' : 'Einklappen: nur Ø ' + g.nr + ' zeigen') + '">' + (gz ? '▸' : '▾') + '</button>' : '') +
           '<span class="gnr" data-grp="' + c.id + ':' + g.nr + '" title="Termine von ' + esc(c.name) + ' ' + g.nr + ' anzeigen">' + g.nr + '</span>' + (gz ? '<span class="gzn">' + g.ls.length + '</span>' : '') +
           '<button type="button" class="grpadd noprint" data-addgrp="' + c.id + ':' + g.nr + '" title="Weitere Noten zu ' + g.nr + ' hinzufügen">+</button>' +
-          '<small>' + rangeText(g.ls) + (grpModus(c, g.nr) === 'note' ? ' · <b>Noten</b>' : '') + '</small></th>'; });
+          '<small>' + rangeText(g.ls) + (grpModus(c, g.nr) === 'note' ? ' · <b>Noten</b>' : grpModus(c, g.nr) === 'ha' ? ' · <b>' + HA_JA + '/' + HA_NEIN + '</b>' : '') + '</small></th>'; });
       } else {
         const L = byKat(c);
         if (!L.length) h += '<th rowspan="2" class="emptycat catstart">noch keine Einträge – „+“ klicken</th>';
@@ -1911,7 +1957,7 @@
 
   function refreshDerived(){
     const k = aktKlasse(); if (!k) return;
-    const colVals = {}, catVals = {}, grpVals = {}, totVals = [], zhVals = [], zeVals = [], kHJ = hjView(k);
+    const haCnt = {}, colVals = {}, catVals = {}, grpVals = {}, totVals = [], zhVals = [], zeVals = [], kHJ = hjView(k);
     const setT = (id, t) => { const el = $(id); if (el) el.textContent = t; };
     const noteKats = k.kats.filter(isNoteKat), G = {};
     noteKats.forEach(c => G[c.id] = groupsOf(k, c));
@@ -1948,7 +1994,12 @@
           const x = cellVal(k, l, s.id);
           if (x.state === 'ok') (colVals[l.id] = colVals[l.id] || []).push(x.v);
           const gm = grpModus(c, g.nr);
-          if (l === eL && gm === 'note'){
+          if (x.state === 'ha'){ haCnt[l.id] = haCnt[l.id] || [0, 0]; haCnt[l.id][x.done ? 0 : 1]++; }
+          if (l === eL && gm === 'ha'){
+            el.innerHTML = '<div class="epick">' + [[HA_JA, true, 'gemacht'], [HA_NEIN, false, 'nicht gemacht']].map(([w, dn, t]) => '<button type="button" class="ep' + (x.state === 'ha' && x.done === dn ? ' on' : '') +
+              '" data-hapick="' + w + '" data-s="' + s.id + '" title="' + t + '">' + haSmiley(dn, 24) + '</button>').join('') + '</div>';
+            el.title = '';
+          } else if (l === eL && gm === 'note'){
             let inp = el.querySelector('input.einp');
             if (!inp){ el.innerHTML = '<input type="text" class="einp" inputmode="decimal" autocomplete="off" data-l="' + l.id + '" data-s="' + s.id + '" value="' + esc(l.werte[s.id] ?? '') + '" placeholder="' + (k.stufe === 'kurs' ? 'VP' : 'Note') + '">'; inp = el.querySelector('input.einp'); }
             const cc = x.state === 'ok' ? gradeColors(k.stufe, x.v) : null;
@@ -1962,13 +2013,15 @@
               '" data-epick="' + pv + '" data-face="' + (i + 1) + '" data-s="' + s.id + '" title="' + (k.stufe === 'kurs' ? pv + ' VP' : 'Note ' + pv) + '">' + smiley(i + 1, 24) + '</button>').join('') + '</div>';
             el.title = '';
           } else {
-            el.innerHTML = x.state === 'ok' ? '<span class="gsm">' + (gm === 'note' ? gradePill(k.stufe, x.v, x.label) : smiley(faceOf(k.stufe, x.v), 24)) + '</span>'
+            el.innerHTML = x.state === 'ha' ? '<span class="gsm">' + haSmiley(x.done, 24) + '</span>' : x.state === 'ok' ? '<span class="gsm">' + (gm === 'note' ? gradePill(k.stufe, x.v, x.label) : smiley(faceOf(k.stufe, x.v), 24)) + '</span>'
               : x.state === 'bad' ? '<span class="gsm badv">?</span>' : x.state === 'skip' && gm === 'note' ? '<span class="gsm" style="color:var(--muted)">–</span>' : '';
-            el.title = (x.state === 'ok' ? 'Note ' + x.label + ' – ' : '') + 'klicken zum Bearbeiten dieses Termins';
+            el.title = (x.state === 'ha' ? (x.done ? 'gemacht' : 'nicht gemacht') + ' – ' : x.state === 'ok' ? 'Note ' + x.label + ' – ' : '') + 'klicken zum Bearbeiten dieses Termins';
           }
         });
         const a = st.grp[c.id + ':' + g.nr];
         setT('ga-' + c.id + '-' + g.nr + '-' + s.id, fmtAvg(a));
+        if (grpModus(c, g.nr) === 'ha'){ const h = haNote(k, c, g.ls, s.id), el = $('ga-' + c.id + '-' + g.nr + '-' + s.id);
+          if (el){ if (h) el.innerHTML = esc(fmtAvg(a)) + '<small class="hamiss">' + h.nein + ' ' + HA_NEIN + '</small>'; el.title = h ? h.nein + ' von ' + h.tot + ' Hausaufgaben nicht gemacht' : ''; } }
         if (a != null) (grpVals[c.id + ':' + g.nr] = grpVals[c.id + ':' + g.nr] || []).push(a);
       }));
       k.kats.forEach(c => { setT('a-' + c.id + '-' + s.id, fmtAvg(st.cat[c.id])); if (st.cat[c.id] != null) (catVals[c.id] = catVals[c.id] || []).push(st.cat[c.id]); });
@@ -1988,7 +2041,7 @@
       });
     });
     const mean = a => a && a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
-    k.leistungen.forEach(l => { const el = $('f-' + l.id), a = colVals[l.id]; if (el) el.innerHTML = a ? fmtAvg(mean(a)) + ' <small>(' + a.length + ')</small>' : '–'; });
+    k.leistungen.forEach(l => { const el = $('f-' + l.id), a = colVals[l.id], h = haCnt[l.id]; if (el) el.innerHTML = h ? '<span title="' + h[1] + ' nicht gemacht, ' + h[0] + ' gemacht">' + h[1] + ' ' + HA_NEIN + '</span>' : a ? fmtAvg(mean(a)) + ' <small>(' + a.length + ')</small>' : '–'; });
     noteKats.forEach(c => G[c.id].forEach(g => setT('gf-' + c.id + '-' + g.nr, fmtAvg(mean(grpVals[c.id + ':' + g.nr])))));
     k.kats.forEach(c => setT('fa-' + c.id, fmtAvg(mean(catVals[c.id]))));
     setT('ft', fmtAvg(mean(totVals))); setT('fzh', fmtAvg(mean(zhVals))); setT('fze', fmtAvg(mean(zeVals)));
@@ -2169,7 +2222,7 @@
       const [name, typ, mod] = KAT_VORSCHLAEGE[+b.dataset.vor];
       readKats();
       if (d.kats.some(c => c.name.toLowerCase() === name.toLowerCase())) return;
-      const nc = {id:uid(), name, w:1, typ}; if (mod) nc.modus = mod; d.kats.push(nc); renderKats();
+      const nc = {id:uid(), name, w:1, typ}; if (mod === 'ha'){ nc.hakat = true; nc.ha = haStaffelDef(d.stufe || 'mittel'); } else if (mod) nc.modus = mod; d.kats.push(nc); renderKats();
     });
     if (isNew) dlg.querySelectorAll('input[name=kStufe]').forEach(r => r.addEventListener('change', () => {
       readKats();
@@ -2205,10 +2258,10 @@
   function openGruppe(k, c, nr){
     const g = groupsOf(k, c).find(x => x.nr === nr); if (!g) return;
     const rows = g.ls.map(l => {
-      let n = 0; const vs = [];
-      k.schueler.forEach(s => { const x = cellVal(k, l, s.id); if (x.state === 'ok'){ n++; vs.push(x.v); } });
+      let n = 0, hj = 0, hn = 0; const vs = [];
+      k.schueler.forEach(s => { const x = cellVal(k, l, s.id); if (x.state === 'ok'){ n++; vs.push(x.v); } else if (x.state === 'ha'){ if (x.done) hj++; else hn++; } });
       return '<div class="trow"><span class="tdate">' + (fmtDate(l.datum) || '–') + '</span><span class="tname">' + esc(l.name || '') +
-        (+l.gew !== 1 ? ' <small>×' + num(l.gew) + '</small>' : '') + '</span><span class="tinfo">' + n + ' Noten' +
+        (+l.gew !== 1 ? ' <small>×' + num(l.gew) + '</small>' : '') + '</span><span class="tinfo">' + (hj + hn && !n ? hj + ' ' + HA_JA + ' · ' + hn + ' ' + HA_NEIN : n + ' Noten') +
         (vs.length ? ' · Ø ' + fmtAvg(vs.reduce((a, b) => a + b, 0) / vs.length) : '') + '</span>' +
         '<button type="button" class="btn" data-edit="' + l.id + '">Bearbeiten</button></div>';
     }).join('');
@@ -2216,8 +2269,10 @@
     openDialog(c.name + ' ' + nr + ' · ' + k.name,
       '<div class="hint" style="margin:-6px 0 10px">Zeitraum ' + (rangeText(g.ls) || '–') + '</div>' +
       '<div class="field"><label>Eintragen als</label><div class="seg"><label><input type="radio" name="gMod" value="smiley"' + (gm === 'smiley' ? ' checked' : '') + '>Smileys</label>' +
-      '<label><input type="radio" name="gMod" value="note"' + (gm === 'note' ? ' checked' : '') + '>Noten eintippen</label></div>' +
-      '<div class="hint">Gilt für alle Termine von „' + esc(c.name) + ' ' + nr + '“ und lässt sich jederzeit umstellen – eingetragene Noten bleiben erhalten. Ein Smiley zählt als ganze Note' + (k.stufe === 'kurs' ? ' (14, 11, 8, 5, 2 bzw. 0 VP)' : ' (1 bis 6)') + '; getippte Noten auch mit Tendenz (z. B. 2-, 2,5). Gewicht und Schnitt wie eingestellt.</div></div>' +
+      '<label><input type="radio" name="gMod" value="note"' + (gm === 'note' ? ' checked' : '') + '>Noten eintippen</label>' +
+      '<label><input type="radio" name="gMod" value="ha"' + (gm === 'ha' ? ' checked' : '') + '>' + HA_JA + ' gemacht / ' + HA_NEIN + ' nicht gemacht</label></div>' +
+      (gm === 'ha' ? '<div id="gHa">' + haEditor(k, c) + '</div>' : '') +
+      '<div class="hint">Gilt für alle Termine von „' + esc(c.name) + ' ' + nr + '“ und lässt sich jederzeit umstellen – eingetragene Noten bleiben erhalten. Ein Smiley zählt als ganze Note' + (k.stufe === 'kurs' ? ' (14, 11, 8, 5, 2 bzw. 0 VP)' : ' (1 bis 6)') + '; getippte Noten auch mit Tendenz (z. B. 2-, 2,5). Bei ' + HA_JA + '/' + HA_NEIN + ' ergibt sich die Note der Nummer aus der Anzahl nicht gemachter Hausaufgaben (Notenstaffel gilt für alle ' + HA_JA + '/' + HA_NEIN + '-Nummern dieser Kategorie).</div></div>' +
       '<div class="tlist">' + rows + '</div>',
       [{label:'Nummer löschen', cls:'danger', onClick:() => {
         if (!confirm(c.name + ' ' + nr + ' mit allen ' + g.ls.length + ' Termin(en) und Noten löschen?')) return false;
@@ -2226,10 +2281,13 @@
       }}, {label:'Schließen'}, {label:'+ Neuer Termin', cls:'primary', onClick:() => { setTimeout(() => startEntry(k, c, nr), 0); }}]);
     dlg.querySelectorAll('input[name=gMod]').forEach(r => r.addEventListener('change', () => {
       c.gmod = c.gmod || {};
-      if (r.value === 'note') c.gmod[nr] = 'note'; else delete c.gmod[nr];
+      if (r.value === grpDef(c)) delete c.gmod[nr]; else c.gmod[nr] = r.value;
       if (!Object.keys(c.gmod).length) delete c.gmod;
-      saveDB(); renderBuch();
+      if (r.value === 'ha' && !(c.ha && c.ha.length)) c.ha = haStaffelDef(k.stufe);
+      saveDB(); renderBuch(); openGruppe(k, c, nr);
     }));
+    const ghb = dq('#gHa');
+    if (ghb) haBind(k, ghb, () => { const st = haRead(k, ghb); if (st){ c.ha = st; saveDB(); refreshDerived(); } });
     dlg.querySelector('.tlist').addEventListener('click', e => {
       const b = e.target.closest('[data-edit]'); if (!b) return;
       dlg.close(); editEntry(k, k.leistungen.find(l => l.id === b.dataset.edit));
@@ -2327,6 +2385,7 @@
       '<div class="field" id="cModBox"><span class="lbl">Voreinstellung für neue Einträge</span><div class="seg">' +
         KAT_MODI.map(([m, t]) => '<label><input type="radio" name="cMod" value="' + m + '"' + ((katModus(Object.assign({}, d, {typ:'punkte'})) || 'gesamt') === m ? ' checked' : '') + '>' + t + '</label>').join('') +
         '</div><div class="hint">Wird beim Anlegen einer neuen Arbeit vorausgewählt und lässt sich dort jederzeit ändern.</div></div>' +
+      '<div id="cHaBox"><label class="chk" style="margin:2px 0 6px"><input type="checkbox" id="cHa"' + (d.hakat ? ' checked' : '') + '> <span><b>Hausaufgaben: ' + HA_JA + ' gemacht / ' + HA_NEIN + ' nicht gemacht</b> (grüner / roter Smiley) statt Noten-Smileys – die Note ergibt sich aus der Anzahl nicht gemachter Hausaufgaben</span></label><div id="cHaSt">' + haEditor(k, d) + '</div></div>' +
       '<div id="cSport"></div>' +
       '<label class="chk" id="cStreichBox" style="margin:2px 0 12px"><input type="checkbox" id="cStreich"' + (d.streich ? ' checked' : '') + '> <span><b>Schlechteste Leistung streichen</b> – bei jeder Person zählt die schlechteste Note (z. B. die schwächste Disziplin) nicht zum Schnitt dieser Kategorie (erst ab 2 Noten).</span></label>' +
       (n ? '<div class="hint">' + n + ' Eintrag/Einträge in dieser Kategorie.</div>' : '');
@@ -2341,6 +2400,8 @@
       const box = dq('#cSport');
       dq('#cStreichBox').style.display = cTyp() === 'note' ? 'none' : '';
       dq('#cModBox').style.display = cTyp() === 'punkte' ? '' : 'none';
+      dq('#cHaBox').style.display = cTyp() === 'note' ? '' : 'none';
+      dq('#cHaSt').style.display = cTyp() === 'note' && dq('#cHa').checked ? '' : 'none';
       if (cTyp() !== 'sport'){ box.innerHTML = ''; return; }
       const kls = spKls(k);
       if (!kls.length){ box.innerHTML = '<div class="keybox">Es sind noch keine Sport-Wertungstabellen ' + (k.stufe === 'kurs' ? 'für die Kursstufe ' : 'für die Klassen 5–10 ') + 'hinterlegt. Importiere sie zuerst unter <b>Vorlagen … › Sport-Wertungstabellen</b>.</div>'; return; }
@@ -2384,6 +2445,8 @@
       d.farbe = dlg.querySelector('input[name=cFarbe]:checked').value;
       if (d.typ !== 'note' && dq('#cStreich').checked) d.streich = true; else delete d.streich;
       if (d.typ === 'punkte'){ const cm = dlg.querySelector('input[name=cMod]:checked'); if (cm) d.modus = cm.value; } else delete d.modus;
+      if (d.typ === 'note' && dq('#cHa').checked){ const st = haRead(k, dq('#cHaSt')); if (!st){ dq('#cHaSt').scrollIntoView({block:'nearest'}); return false; } d.hakat = true; d.ha = st; }
+      else { delete d.hakat; if (d.typ !== 'note'){ delete d.ha; delete d.gmod; } }
       if (d.typ === 'sport'){
         if (!DB.sport.length){ alert('Bitte zuerst die Sport-Wertungstabellen importieren (Vorlagen … › Sport-Wertungstabellen).'); return false; }
         if (!spCfg || !(spCfg.m || spCfg.w || spCfg.multi)){ alert('Für „' + d.name + '“ wurde keine passende Wertungstabelle gefunden. Bitte die Disziplin auswählen.'); return false; }
@@ -2403,7 +2466,7 @@
         const sig = x => JSON.stringify({kl:+(x || {}).kl, m:(x || {}).m || '', w:(x || {}).w || ''}), alt = sig(c.sport);
         if (sig(d.sport) !== alt) k.leistungen.filter(l => l.kat === c.id && l.modus === 'sport' && sig(l.sport) === alt).forEach(l => { l.sport = copy(d.sport); });
       }
-      if (!isNew){ delete c.sport; delete c.streich; delete c.modus; }
+      if (!isNew){ delete c.sport; delete c.streich; delete c.modus; delete c.hakat; delete c.ha; delete c.gmod; }
       if (isNew) k.kats.push(d); else Object.assign(c, d);
       saveDB(); renderBuch();
       if (isNew && d.typ === 'sport') setTimeout(() => d.sport.multi ? openLeistung(k, null, null, d.id) : addSportEntry(k, d), 0);
@@ -2412,13 +2475,15 @@
     upd(); renderCSport();
     dq('#cW').addEventListener('input', upd);
     dlg.querySelectorAll('input[name=cTyp]').forEach(r => r.addEventListener('change', renderCSport));
+    dq('#cHa').addEventListener('change', renderCSport); haBind(k, dq('#cHaSt'), () => haRead(k, dq('#cHaSt')));
     // neue Kategorie: Art und Voreinstellung aus dem Namen vorschlagen, solange nichts von Hand gewählt wurde
     let artTouched = false;
     dlg.querySelectorAll('input[name=cTyp],input[name=cMod]').forEach(r => r.addEventListener('change', e => { if (e.isTrusted) artTouched = true; }));
     dq('#cName').addEventListener('input', () => {
       if (isNew && !artTouched){
         const nm = dq('#cName').value, setR = (n, v) => { const r = dlg.querySelector('input[name=' + n + '][value=' + v + ']'); if (r) r.checked = true; };
-        if (/mündlich|muendlich|mitarbeit/i.test(nm)){ setR('cTyp', 'note'); }
+        if (/hausaufgab/i.test(nm)){ setR('cTyp', 'note'); dq('#cHa').checked = true; }
+        else if (/mündlich|muendlich|mitarbeit/i.test(nm)){ setR('cTyp', 'note'); dq('#cHa').checked = false; }
         else if (cTyp() !== 'sport'){ setR('cTyp', 'punkte'); setR('cMod', katModus({name:nm, typ:'punkte'}) === 'aufgaben' ? 'aufgaben' : 'note'); }
         renderCSport();
       }
@@ -2430,6 +2495,7 @@
       dq('#cName').value = b.dataset.cv;
       dlg.querySelector('input[name=cTyp][value=' + b.dataset.ct + ']').checked = true;
       if (b.dataset.cm){ const r = dlg.querySelector('input[name=cMod][value=' + b.dataset.cm + ']'); if (r) r.checked = true; }
+      dq('#cHa').checked = b.dataset.cm === 'ha';
       renderCSport();
     });
   }
@@ -3928,6 +3994,12 @@
       else { const n = k.schueler.length, i = k.schueler.findIndex(s => s.id === solo.sid);
         solo.sid = k.schueler[(i + (sa.dataset.act === 'soloNext' ? 1 : n - 1)) % n].id; }
       renderBuch(); return;
+    }
+    const hp = e.target.closest('[data-hapick]');
+    if (hp && k){
+      const l = entryL(); if (!l) return;
+      if (hp.classList.contains('on')) delete l.werte[hp.dataset.s]; else l.werte[hp.dataset.s] = hp.dataset.hapick;
+      saveDB(); refreshDerived(); return;
     }
     const ep = e.target.closest('[data-epick]');
     if (ep && k){
