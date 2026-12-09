@@ -915,7 +915,7 @@
 <ul>
 <li>Oben neben den Reitern: <b>↶ Zurück</b> nimmt die letzte Änderung zurück – z. B. eine <b>versehentlich gelöschte</b> Arbeit, Schüler·in, Kategorie oder Klasse oder eine <b>falsch überschriebene Note</b>. <b>Mehrmals tippen</b> geht jeweils einen weiteren Schritt zurück; die kleine Zahl zeigt, wie viele Schritte noch möglich sind (bis zu 100).</li>
 <li>Jede Änderung ist ein Schritt (Note, Punkte, Smiley, Löschen, Verschieben, Einstellungen, Vorlagen, Wertungstabellen). Mehrere Ziffern im selben Feld hintereinander zählen als ein Schritt.</li>
-<li>Einen Schritt zu viel zurück? <b>↷</b> daneben (oder „Wiederholen“ in der Meldung unten) stellt ihn wieder her. Nach einer neuen Änderung ist Wiederholen nicht mehr möglich.</li>
+<li>Einen Schritt zu viel zurück? <b>↷</b> daneben (oder „Wiederholen“ in der Meldung unten) stellt ihn wieder her. Vorher fragt die App <b>„Wirklich wiederholen?“</b> – denn dabei wird der Schritt erneut ausgeführt, und alle Eintragungen, die er gelöscht oder überschrieben hatte, sind wieder weg. Erst „Ja, wiederholen“ führt ihn aus. Nach einer neuen Änderung ist Wiederholen nicht mehr möglich.</li>
 <li>Tastatur (Mac / Windows): <b>⌘Z</b> bzw. <b>Strg+Z</b> = Zurück, <b>⇧⌘Z</b> bzw. <b>Strg+Y</b> = Wiederholen. Steht der Cursor in einem Eingabefeld, macht ⌘Z dort nur das Tippen im Feld rückgängig.</li>
 <li>Die Schritte gelten nur, solange die App geöffnet ist: Nach dem Neustart der App, nach dem Laden einer Sicherung und nach einem Abgleich mit einem anderen Gerät beginnt die Liste neu. Fotos im Sitzplan und Einstellungen des Notenschlüssel-Rechners werden nicht zurückgenommen.</li>
 </ul></details>
@@ -1330,7 +1330,7 @@
     return 'gesamt';
   };
   const KAT_MODI = [['aufgaben', 'Punkte für die Aufgaben'], ['gesamt', 'Gesamtpunkte'], ['note', 'Note direkt eintippen']];
-  const APP_VERSION = '67';
+  const APP_VERSION = '68';
   /* ---------- Sport: Wertungstabellen (Zeit / Weite / Höhe → Note) ---------- */
   const SP_STUF = ['1','1-','1-2','2+','2','2-','2-3','3+','3','3-','3-4','4+','4','4-','4-5','5+','5','5-','5-6','6+'];
   const spBase = n => String(n).replace(/\s+\d+([.,]\d+)?\s*(kg|g)$/i, '').replace(/^\d+\s*m\s+(Hürden)$/i, '$1').trim();      // „Kugel 4 kg“ → „Kugel“, „110 m Hürden“ → „Hürden“
@@ -5081,7 +5081,7 @@
   }
   function undoToast(html){
     const t = $('undoToast'); t.innerHTML = html; t.hidden = false;
-    const w = t.querySelector('[data-redo]'); if (w) w.onclick = () => undoGo(true);
+    const w = t.querySelector('[data-redo]'); if (w) w.onclick = () => redoAsk();
     clearTimeout(undoTimer); undoTimer = setTimeout(() => { t.hidden = true; }, 4000);
   }
   function undoGo(redo){
@@ -5101,7 +5101,18 @@
     undoToast(redo ? '↷ Schritt wiederhergestellt' : '↶ Einen Schritt zurück' + (undoSt.length ? ' · noch ' + undoSt.length + ' möglich' : '') + ' <button type="button" data-redo>Wiederholen</button>');
   }
   $('undoBtn').addEventListener('click', () => undoGo(false));
-  $('redoBtn').addEventListener('click', () => undoGo(true));
+  // Wiederholen nur nach Rückfrage (Fenster in der App – funktioniert auch dort, wo Browser-Rückfragen gesperrt sind)
+  function redoAsk(){
+    if (isLocked && isLocked()) return;
+    if (!redoSt.length) return undoToast('Nichts zum Wiederholen.');
+    if (entry) finishEntry(true);
+    $('undoToast').hidden = true;
+    openDialog('Wirklich wiederholen?',
+      '<p style="margin-top:0"><b>Achtung:</b> Der zurückgenommene Schritt wird erneut ausgeführt. Alle Eintragungen, die dieser Schritt gelöscht oder überschrieben hatte, sind dann <b>wieder gelöscht</b>.</p>' +
+      '<p class="hint" style="margin:0">Noch ' + redoSt.length + (redoSt.length === 1 ? ' Schritt' : ' Schritte') + ' zum Wiederholen. Danach lässt sich der Schritt mit „↶ Zurück“ erneut zurücknehmen.</p>',
+      [{label:'Abbrechen'}, {label:'Ja, wiederholen', cls:'danger', onClick:() => { setTimeout(() => undoGo(true), 0); }}]);
+  }
+  $('redoBtn').addEventListener('click', redoAsk);
   document.addEventListener('keydown', e => {
     if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
     const kk = e.key.toLowerCase(); if (kk !== 'z' && kk !== 'y') return;
@@ -5109,7 +5120,7 @@
     if (a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable) && !/^(checkbox|radio|button)$/.test(a.type)) return;  // im Eingabefeld: normales Rückgängig des Browsers
     if (dlg.open || !$('hilfe').hidden) return;
     e.preventDefault();
-    undoGo(kk === 'y' || e.shiftKey);
+    if (kk === 'y' || e.shiftKey) redoAsk(); else undoGo(false);
   });
 
   // --- Verschlüsselung für Sicherungs- und Sync-Dateien (Passwort, auf allen Geräten gleich) ---
