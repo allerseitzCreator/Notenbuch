@@ -461,6 +461,12 @@
   #sitzMain.sitzfull{position:fixed;inset:0;z-index:900;border-radius:0;overflow:auto;padding:14px 18px}
   #sitzMain.sitzfull .sboard{max-height:calc(100vh - 110px);margin:0 auto}
   body.noscroll{overflow:hidden}
+  .cropwrap{display:flex;justify-content:center;margin:4px 0 12px}
+  .cropbox{position:relative;width:260px;height:260px;border-radius:50%;overflow:hidden;background:#eef1f5;cursor:grab;touch-action:none;box-shadow:0 0 0 3px #fff,0 0 0 5px var(--accent),0 6px 18px rgba(0,0,0,.15)}
+  .cropbox:active{cursor:grabbing}
+  .cropbox img{position:absolute;left:50%;top:50%;max-width:none;user-select:none;-webkit-user-select:none;pointer-events:none}
+  .cropzoom{display:flex;align-items:center;gap:10px;max-width:300px;margin:0 auto 6px;color:var(--muted);font-weight:700}
+  .cropzoom input{flex:1}
   .bigfoto{width:220px;height:220px;border-radius:50%;object-fit:cover;box-shadow:0 4px 14px rgba(0,0,0,.15)}
   #sitzKlassen{list-style:none;margin:0 0 12px;padding:0}
   @media print{
@@ -866,7 +872,8 @@
 <ul>
 <li>Reiter <b>Sitzplan</b> › Klasse wählen. Namen per Ziehen anordnen; die <b>Tafel</b> ist unten.</li>
 <li>Über dem Namen: Symbol antippen › <b>Foto aufnehmen</b> (Kamera am iPad) oder <b>vorhandenes Bild</b> wählen. Fotos bleiben auf dem Gerät (verschlüsselt, wenn ein Passwort gesetzt ist).</li>
-<li>Namen antippen (ohne Ziehen) öffnet Notizen und Einstellungen der Person.</li>
+<li><b>Ausschnitt &amp; Zoom:</b> Nach der Auswahl öffnet sich der Zuschnitt – das Bild im Kreis <b>ziehen</b> zum Verschieben, mit dem <b>Regler</b>, dem Mausrad oder <b>zwei Fingern</b> zoomen, dann <b>Übernehmen</b>. Später ändern: Foto antippen › <b>✥ Ausschnitt &amp; Zoom …</b> (das Originalbild bleibt gespeichert, so kann man auch wieder herauszoomen).</li>
+<li><b>Namen antippen</b> (ohne Ziehen) springt sofort ins <b>Notenbuch</b> und zeigt nur die Noten dieser Person (Einzelansicht); <b>← Sitzplan</b> führt zurück. Notizen und Einstellungen der Person: im Notenbuch auf den Namen tippen oder im Sitzplan auf 📝.</li>
 <li><b>Namen: ganzer Name / nur Vorname</b> (oben in der Leiste) – gilt für diese Klasse und auch beim Drucken. Haben zwei Schüler·innen denselben Vornamen, steht der Anfangsbuchstabe des Nachnamens dahinter (z. B. „Anna B.“). Funktioniert mit „Vorname Nachname“ und „Nachname, Vorname“.</li>
 </ul></details>
 
@@ -1095,6 +1102,20 @@
     }
   }
   // Bild verkleinern und quadratisch zuschneiden (spart Speicher)
+  // Original verkleinert (längste Seite max. 900 px) – Grundlage für Zoom und Ausschnitt; gespeichert unter 'o:' + Schüler-ID
+  function fotoOrigFromFile(file){
+    return new Promise((res, rej) => {
+      const img = new Image(), u = URL.createObjectURL(file);
+      img.onload = () => {
+        const f = Math.min(1, 900 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+        c.width = Math.round(img.naturalWidth * f); c.height = Math.round(img.naturalHeight * f);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg', 0.85));
+      };
+      img.onerror = () => { URL.revokeObjectURL(u); rej(new Error('Bild konnte nicht gelesen werden')); };
+      img.src = u;
+    });
+  }
   function fotoFromFile(file){
     return new Promise((res, rej) => {
       const img = new Image(), u = URL.createObjectURL(file);
@@ -1309,7 +1330,7 @@
     return 'gesamt';
   };
   const KAT_MODI = [['aufgaben', 'Punkte für die Aufgaben'], ['gesamt', 'Gesamtpunkte'], ['note', 'Note direkt eintippen']];
-  const APP_VERSION = '66';
+  const APP_VERSION = '67';
   /* ---------- Sport: Wertungstabellen (Zeit / Weite / Höhe → Note) ---------- */
   const SP_STUF = ['1','1-','1-2','2+','2','2-','2-3','3+','3','3-','3-4','4+','4','4-','4-5','5+','5','5-','5-6','6+'];
   const spBase = n => String(n).replace(/\s+\d+([.,]\d+)?\s*(kg|g)$/i, '').replace(/^\d+\s*m\s+(Hürden)$/i, '$1').trim();      // „Kugel 4 kg“ → „Kugel“, „110 m Hürden“ → „Hürden“
@@ -1791,6 +1812,7 @@
       const si = k.schueler.findIndex(s => s.id === soloS);
       h += '<div class="solobar noprint"><span>Einzelansicht: <b>' + esc(k.schueler[si].name) + '</b> (' + (si + 1) + ' von ' + k.schueler.length + ')</span><span class="sp"></span>' +
         '<button class="btn" type="button" data-act="soloPrev" title="Vorherige Person">‹ Vorherige</button><button class="btn" type="button" data-act="soloNext" title="Nächste Person">Nächste ›</button>' +
+        (solo.sitz ? '<button class="btn" type="button" data-act="soloSitz" title="Zurück zum Sitzplan">← Sitzplan</button>' : '') +
         '<button class="btn primary" type="button" data-act="soloOff">Alle anzeigen</button></div>';
     }
 
@@ -2901,7 +2923,7 @@
         if (!confirm('„' + s.name + '“ mit allen Noten und Notizen aus ' + k.name + ' löschen?')) return false;
         k.schueler = k.schueler.filter(x => x !== s);
         if (k.sitz && k.sitz.pos) delete k.sitz.pos[s.id];
-        idbDel(s.id).catch(() => {}); fotoCache.delete(s.id);
+        idbDel(s.id).catch(() => {}); idbDel('o:' + s.id).catch(() => {}); fotoCache.delete(s.id); fotoCache.delete('o:' + s.id);
         k.leistungen.forEach(l => delete l.werte[s.id]);
         saveDB(); refreshView();
       }}, {label:'Abbrechen'}, {label:'Speichern', cls:'primary', onClick:() => {
@@ -3990,6 +4012,7 @@
     if (so && k){ solo = solo ? null : {kid:k.id, sid:so.dataset.solo}; renderBuch(); return; }
     const sa = e.target.closest('[data-act^=solo]');
     if (sa && k && solo){
+      if (sa.dataset.act === 'soloSitz'){ solo = null; setView('sitz'); return; }
       if (sa.dataset.act === 'soloOff') solo = null;
       else { const n = k.schueler.length, i = k.schueler.findIndex(s => s.id === solo.sid);
         solo.sid = k.schueler[(i + (sa.dataset.act === 'soloNext' ? 1 : n - 1)) % n].id; }
@@ -4545,7 +4568,7 @@
   function card(k, s, p){
     return '<div class="scard" data-sid="' + s.id + '" style="left:' + (p.x * 100) + '%;top:' + (p.y * 100) + '%">' +
       '<button type="button" class="sava" data-ava="' + s.id + '" title="Foto aufnehmen oder auswählen">' + AVATAR + '<span class="cam">📷</span></button>' +
-      '<div class="sname" title="' + esc(dispName(s.name)) + '">' + esc(sitzName(k, s)) + (s.notiz ? ' <span class="nicon">📝</span>' : '') + '</div></div>';
+      '<div class="sname" title="' + esc(dispName(s.name)) + ' – antippen: Noten im Notenbuch zeigen">' + esc(sitzName(k, s)) + (s.notiz ? ' <span class="nicon" title="Notiz öffnen">📝</span>' : '') + '</div></div>';
   }
   async function loadAvatars(k){
     const urls = await Promise.all(k.schueler.map(s => fotoGet(s.id).catch(() => null)));
@@ -4564,17 +4587,76 @@
     if (camera) inp.setAttribute('capture', 'environment');
     inp.onchange = async () => {
       const f = inp.files[0]; if (!f) return;
-      try { const url = await fotoFromFile(f); await fotoPutRaw(s.id, url); s.fotoAt = Date.now(); saveDB(); renderSitz(); }
+      try { const src = await fotoOrigFromFile(f); delete s.fotoCrop; photoCrop(k, s, src, true); }
       catch(e){ alert('Das Bild konnte nicht verwendet werden.'); }
     };
     inp.click();
   }
+  /* Ausschnitt-Editor: Bild im Kreis verschieben (ziehen) und zoomen (Regler, Mausrad, zwei Finger) */
+  function photoCrop(k, s, src, isNew){
+    const D = 260;
+    openDialog('Foto zuschneiden – ' + dispName(s.name),
+      '<div class="cropwrap"><div class="cropbox" id="crBox"><img id="crImg" alt="" draggable="false"></div></div>' +
+      '<div class="cropzoom"><span>－</span><input type="range" id="crZoom" min="1" max="5" step="0.01" value="1" aria-label="Zoom"><span>＋</span></div>' +
+      '<div class="hint" style="text-align:center">Bild im Kreis <b>ziehen</b> zum Verschieben · <b>Regler</b>, Mausrad oder zwei Finger zum Zoomen</div>',
+      [{label:'Abbrechen'}, {label:'Übernehmen', cls:'primary', onClick:async () => {
+        const S2 = 240, c = document.createElement('canvas'); c.width = c.height = S2;
+        const ctx = c.getContext('2d'), f = S2 / D, sc = base * st.z * f;
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, S2, S2);
+        ctx.translate(S2 / 2 + st.x * f, S2 / 2 + st.y * f); ctx.scale(sc, sc); ctx.drawImage(img, -img.naturalWidth / 2, -img.naturalHeight / 2);
+        try {
+          await fotoPutRaw(s.id, c.toDataURL('image/jpeg', 0.85));
+          if (isNew) await fotoPutRaw('o:' + s.id, src);
+          s.fotoCrop = {z:+st.z.toFixed(3), x:+(st.x / D).toFixed(4), y:+(st.y / D).toFixed(4)};
+          s.fotoAt = Date.now(); saveDB(); renderSitz();
+        } catch(e){ alert('Das Foto konnte nicht gespeichert werden.'); }
+      }}]);
+    const img = dq('#crImg'), box = dq('#crBox'), zr = dq('#crZoom');
+    let base = 1; const cr = (!isNew && s.fotoCrop) || {};
+    const st = {z:cr.z || 1, x:(cr.x || 0) * D, y:(cr.y || 0) * D};
+    const clamp = () => {
+      st.z = Math.min(5, Math.max(1, st.z));
+      const w = img.naturalWidth * base * st.z, h = img.naturalHeight * base * st.z;
+      const mx = Math.max(0, (w - D) / 2), my = Math.max(0, (h - D) / 2);
+      st.x = Math.min(mx, Math.max(-mx, st.x)); st.y = Math.min(my, Math.max(-my, st.y));
+    };
+    const draw = () => { clamp(); zr.value = st.z;
+      img.style.width = img.naturalWidth * base * st.z + 'px'; img.style.height = img.naturalHeight * base * st.z + 'px';
+      img.style.transform = 'translate(-50%,-50%) translate(' + st.x + 'px,' + st.y + 'px)'; };
+    img.onload = () => {
+      base = D / Math.min(img.naturalWidth, img.naturalHeight);
+      if (isNew && img.naturalHeight > img.naturalWidth){ const h = img.naturalHeight * base; st.y = (h - D) * 0.15; }  // Hochformat: Kopf eher oben
+      draw();
+    };
+    img.src = src;
+    zr.addEventListener('input', () => { st.z = +zr.value; draw(); });
+    box.addEventListener('wheel', e => { e.preventDefault(); const oz = st.z; st.z *= Math.exp(-e.deltaY * 0.0015); clamp(); const q = st.z / oz; st.x *= q; st.y *= q; draw(); }, {passive:false});
+    const pts = new Map(); let last = null;
+    const pinch = () => { const [a, b] = [...pts.values()]; return {d:Math.hypot(a.x - b.x, a.y - b.y), cx:(a.x + b.x) / 2, cy:(a.y + b.y) / 2}; };
+    box.addEventListener('pointerdown', e => { e.preventDefault(); try { box.setPointerCapture(e.pointerId); } catch(err){} pts.set(e.pointerId, {x:e.clientX, y:e.clientY}); last = pts.size === 2 ? pinch() : {cx:e.clientX, cy:e.clientY}; });
+    box.addEventListener('pointermove', e => {
+      if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, {x:e.clientX, y:e.clientY});
+      const now = pts.size >= 2 ? pinch() : {cx:e.clientX, cy:e.clientY};
+      if (last){ st.x += now.cx - last.cx; st.y += now.cy - last.cy;
+        if (now.d && last.d){ const oz = st.z; st.z *= now.d / last.d; clamp(); const q = st.z / oz; st.x *= q; st.y *= q; } }
+      last = now; draw();
+    });
+    const up = e => { pts.delete(e.pointerId); last = pts.size === 2 ? pinch() : pts.size === 1 ? (([p]) => ({cx:p.x, cy:p.y}))([...pts.values()]) : null; };
+    box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
+  }
+  async function photoRecrop(k, s){
+    const src = (await fotoGet('o:' + s.id)) || fotoCache.get(s.id) || await fotoGet(s.id);
+    if (!src) return;
+    photoCrop(k, s, src, false);
+  }
+
   // muss ohne „await“ vor pickPhoto laufen, sonst blockiert Safari Kamera/Dateiauswahl
   function photoMenu(k, s){
     const url = fotoCache.get(s.id);
     if (!url) return pickPhoto(k, s, false);   // iPad: Auswahl „Foto aufnehmen“ / „Fotomediathek“ / „Datei“
     openDialog(dispName(s.name), '<div style="text-align:center"><img src="' + url + '" class="bigfoto" alt=""></div>',
-      [{label:'Foto entfernen', cls:'danger', onClick:async () => { await idbDel(s.id); fotoCache.delete(s.id); s.fotoAt = Date.now(); saveDB(); renderSitz(); }},
+      [{label:'Foto entfernen', cls:'danger', onClick:async () => { await idbDel(s.id); idbDel('o:' + s.id).catch(() => {}); fotoCache.delete(s.id); fotoCache.delete('o:' + s.id); delete s.fotoCrop; s.fotoAt = Date.now(); saveDB(); renderSitz(); }},
+       {label:'✥ Ausschnitt & Zoom …', onClick:() => { photoRecrop(k, s); return false; }},
        {label:'Bild auswählen …', onClick:() => { pickPhoto(k, s, false); }},
        {label:'📷 Foto aufnehmen', cls:'primary', onClick:() => { pickPhoto(k, s, true); }}]);
   }
@@ -4592,7 +4674,7 @@
     const ava = e.target.closest('[data-ava]'), c = e.target.closest('.scard'), t = e.target.closest('.tcard');
     const el = c || t; if (!el) return;
     const sid = c ? c.dataset.sid : t.dataset.tsid;
-    drag = {k, sid, el, fromBoard:!!c, sx:e.clientX, sy:e.clientY, moved:false, ava:!!ava, ghost:null, id:e.pointerId};
+    drag = {k, sid, el, fromBoard:!!c, sx:e.clientX, sy:e.clientY, moved:false, ava:!!ava, nicon:!!e.target.closest('.nicon'), ghost:null, id:e.pointerId};
     try { el.setPointerCapture(e.pointerId); } catch(err){}
     e.preventDefault();
   });
@@ -4618,7 +4700,7 @@
     const board = $('sbBoard'); if (board) board.classList.remove('dropok', 'totray');
     if (d.ghost) d.ghost.remove();
     const sp = sitzOf(d.k), s = d.k.schueler.find(x => x.id === d.sid);
-    if (!d.moved){ if (d.ava && s) photoMenu(d.k, s); else if (s) openSchueler(d.k, s); return; }
+    if (!d.moved){ if (d.ava && s) photoMenu(d.k, s); else if (d.nicon && s) openSchueler(d.k, s); else if (s){ solo = {kid:d.k.id, sid:s.id, sitz:true}; setView('buch'); window.scrollTo(0, 0); } return; }
     if (e.type === 'pointercancel'){ renderSitz(); return; }
     const p = boardPos(e, board);
     if (d.fromBoard && overTray(e)) delete sp.pos[d.sid];
