@@ -417,6 +417,9 @@
   .lkbox input{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:16px;text-align:center}
   .lkbox .btn{width:100%;padding:10px;font-size:15px}
   #lkErr{color:var(--bad);font-size:13px;min-height:18px}
+  .lklast{border-top:1px solid var(--line);padding-top:12px;font-size:13px;color:var(--muted);line-height:1.45}
+  .lklast b{color:var(--ink)}
+  .lklast.old b{color:var(--bad)}
   .lockbtn{white-space:nowrap}
   .undogrp{display:inline-flex;gap:4px}
   .undobtn:disabled{opacity:.4;cursor:default}
@@ -750,6 +753,7 @@
     <button type="button" class="btn primary" id="lkGo">Entsperren</button>
     <button type="button" class="btn" id="lkBio" hidden>Mit Touch ID / Face ID entsperren</button>
     <div id="lkErr"></div>
+    <div id="lkLast" class="lklast"></div>
   </div>
 </div>
 <div id="smPicker" hidden></div>
@@ -896,6 +900,7 @@
 <li>Unter <b>Passwortschutz</b> (Seitenleiste) ein Passwort setzen: Die Daten werden verschlüsselt (AES). <b>Touch ID / Face ID</b> kann zusätzlich eingerichtet werden.</li>
 <li>Die <b>automatische Sperre</b> (Zeit wählbar) und der Knopf <b>🔒 Sperren</b> oben schützen die Noten, z. B. vor dem Beamer.</li>
 <li>Passwort vergessen = Daten nicht mehr lesbar. Deshalb regelmäßig sichern.</li>
+<li>Beim Öffnen steht unter dem Passwortfeld, <b>wann die letzte Sicherung</b> war (Datum, Uhrzeit und „vor … Tagen“). Liegt sie mehr als 7 Tage zurück oder gab es noch keine, erscheint sie rot mit dem Hinweis, nach dem Entsperren zu sichern.</li>
 </ul></details>
 
 <details><summary>15. Sichern &amp; Abgleich zwischen Geräten (iCloud, Dropbox, Google Drive, OneDrive, NAS)</summary>
@@ -1330,7 +1335,7 @@
     return 'gesamt';
   };
   const KAT_MODI = [['aufgaben', 'Punkte für die Aufgaben'], ['gesamt', 'Gesamtpunkte'], ['note', 'Note direkt eintippen']];
-  const APP_VERSION = '68';
+  const APP_VERSION = '69';
   /* ---------- Sport: Wertungstabellen (Zeit / Weite / Höhe → Note) ---------- */
   const SP_STUF = ['1','1-','1-2','2+','2','2-','2-3','3+','3','3-','3-4','4+','4','4-','4-5','5+','5','5-','5-6','6+'];
   const spBase = n => String(n).replace(/\s+\d+([.,]\d+)?\s*(kg|g)$/i, '').replace(/^\d+\s*m\s+(Hürden)$/i, '$1').trim();      // „Kugel 4 kg“ → „Kugel“, „110 m Hürden“ → „Hürden“
@@ -4836,6 +4841,10 @@
     $('lkBio').hidden = !(LOCK && LOCK.bio);
     $('lkErr').textContent = msg || '';
     $('lkPw').value = '';
+    // letzte Sicherung (steht unverschlüsselt in den Abgleich-Einstellungen, daher schon vor dem Entsperren bekannt)
+    try { const t = (SY && SY.meta || {}).savedAt, el = $('lkLast'), alt = !t || Date.now() - t > 7 * 864e5;
+      el.innerHTML = '💾 Letzte Sicherung: <b>' + (t ? fmtTS(t) + '</b><br><span>(' + agoText(t) + ')</span>' : 'noch nie</b>') + (alt ? '<br><span>Bitte nach dem Entsperren sichern.</span>' : '');
+      el.classList.toggle('old', alt); } catch(e){}
     setTimeout(() => $('lkPw').focus(), 50);
     updateLockUI();
   }
